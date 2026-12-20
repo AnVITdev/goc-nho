@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Thực Đơn Tuần — Lên thực đơn tuần, đi chợ khỏi quên</title>
+  <meta name="description" content="Thực Đơn Tuần giúp bạn lưu kho công thức, lên thực đơn từ thứ 2 đến chủ nhật và tự cộng dồn danh sách đi chợ theo số suất cần nấu.">
+  <meta name="theme-color" content="#F6F1E7">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23FFFFFF' stroke='%233D2C12' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23C2541B' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%233D2C12'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="../suite.css"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" aria-current="page">Thực Đơn Tuần</a></nav>
+  <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
+            <circle cx="16" cy="16" r="12" fill="#FFFFFF" stroke="#3D2C12" stroke-width="2"/>
+            <circle cx="16" cy="16" r="6.5" fill="none" stroke="#C2541B" stroke-width="2"/>
+            <circle cx="16" cy="16" r="1.8" fill="#3D2C12"/>
+          </svg>
+        </span>
+        <div class="brand__text">
+          <h1 class="brand__name">Thực Đơn Tuần</h1>
+          <p class="brand__tagline">Lên thực đơn tuần, đi chợ khỏi quên.</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost" id="btn-export">
+          <svg class="btn__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Lưu danh sách đi chợ (.txt)
+        </button>
+        <button type="button" class="btn btn--ghost" id="btn-reset-all">Làm lại từ đầu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap layout" tabindex="-1">
+    <!-- KẾ HOẠCH TUẦN -->
+    <div class="col col--plan">
+      <section class="card planner" aria-labelledby="week-title">
+        <div class="week-nav">
+          <button type="button" class="btn btn--ghost btn--nav" id="btn-prev-week" aria-label="Xem tuần trước">‹</button>
+          <div class="week-nav__center">
+            <h2 class="week-title" id="week-title" tabindex="-1">Tuần này</h2>
+            <button type="button" class="link-btn" id="btn-current-week" hidden>Về tuần này</button>
+          </div>
+          <button type="button" class="btn btn--ghost btn--nav" id="btn-next-week" aria-label="Xem tuần sau">›</button>
+        </div>
+        <div id="week-days"></div>
+      </section>
+
+      <section class="card" aria-labelledby="shopping-title">
+        <h2 class="section-title" id="shopping-title">Danh sách đi chợ</h2>
+        <p class="card__lead">Nguyên liệu cộng dồn từ các món đã lên kế hoạch trong tuần, đã quy đổi theo số suất. Đánh dấu khi đã mua.</p>
+        <p class="shopping-progress" id="shopping-progress"></p>
+        <ul class="shopping-list" id="shopping-list" aria-label="Danh sách nguyên liệu cần mua trong tuần"></ul>
+        <div class="list-empty" id="shopping-empty" hidden>
+          <p>Chưa có món nào trong tuần này nên chưa phát sinh danh sách đi chợ.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- KHO CÔNG THỨC -->
+    <div class="col col--side">
+      <div class="sample-banner" id="sample-banner" hidden>
+        <p><strong>Đang xem dữ liệu mẫu.</strong> Cứ sửa thoải mái, hoặc xóa đi để lên thực đơn của bạn.</p>
+        <button type="button" class="btn btn--small btn--ink" id="btn-clear-sample">Xóa dữ liệu mẫu</button>
+      </div>
+
+      <section class="card sheet" aria-labelledby="recipe-title">
+        <h2 class="section-title" id="recipe-title">Thêm món mới</h2>
+        <form class="recipe-form" id="recipe-form" novalidate>
+          <div class="field">
+            <label for="recipe-name">Tên món</label>
+            <input type="text" id="recipe-name" name="recipeName" placeholder="VD: Phở gà" autocomplete="off" aria-describedby="form-error">
+          </div>
+          <div class="recipe-grid">
+            <div class="field">
+              <label for="recipe-minutes">Thời gian nấu (phút)</label>
+              <input type="number" id="recipe-minutes" name="recipeMinutes" min="1" max="1440" step="1" inputmode="numeric" placeholder="30" aria-describedby="form-error">
+            </div>
+            <div class="field">
+              <label for="recipe-servings">Số suất công thức</label>
+              <input type="number" id="recipe-servings" name="recipeServings" min="1" max="20" step="1" inputmode="numeric" placeholder="4" aria-describedby="form-error">
+            </div>
+          </div>
+          <div class="field">
+            <label for="recipe-ingredients">Nguyên liệu — mỗi dòng một nguyên liệu</label>
+            <textarea id="recipe-ingredients" name="recipeIngredients" rows="4" placeholder="Thịt gà | 500 | g" aria-describedby="form-error ingredients-hint"></textarea>
+            <p class="field-hint" id="ingredients-hint">Định dạng từng dòng: Tên nguyên liệu | lượng | đơn vị (đơn vị có thể bỏ trống). Ví dụ: Hành lá | 80 | g</p>
+          </div>
+          <div class="field">
+            <label for="recipe-note">Ghi chú <span class="optional">(tùy chọn)</span></label>
+            <input type="text" id="recipe-note" name="recipeNote" placeholder="VD: Dùng gà ta cho thơm" autocomplete="off" aria-describedby="form-error">
+          </div>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn--primary" id="btn-submit-recipe">Thêm món</button>
+            <button type="button" class="btn btn--ghost" id="btn-cancel-edit" hidden>Hủy sửa</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card sheet" aria-labelledby="recipes-title">
+        <h2 class="section-title" id="recipes-title">Kho công thức</h2>
+        <ul class="recipe-list" id="recipe-list" aria-label="Danh sách món trong kho công thức"></ul>
+        <p class="list-empty" id="recipe-empty" hidden>Kho công thức đang trống. Thêm món đầu tiên ở biểu mẫu phía trên.</p>
+        <p class="list-summary" id="recipe-summary"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Thực Đơn Tuần · Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi đi đâu cả.<span id="storage-warning" hidden> Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</span></p>
+  </footer>
+
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <h2 class="dialog__title" id="confirm-title">Bắt đầu lại từ đầu?</h2>
+    <p class="dialog__text" id="confirm-desc">Toàn bộ công thức, kế hoạch tuần và danh sách đi chợ sẽ bị xóa. Bạn không thể hoàn tác.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--ghost" id="confirm-cancel">Giữ lại</button>
+      <button type="button" class="btn btn--danger" id="confirm-ok">Xóa tất cả</button>
+    </div>
+  </dialog>
+
+  <p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+
+  <noscript>
+    <p class="wrap noscript">Thực Đơn Tuần cần JavaScript để lên kế hoạch. Hãy bật JavaScript rồi tải lại trang.</p>
+  </noscript>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

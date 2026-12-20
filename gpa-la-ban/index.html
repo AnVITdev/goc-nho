@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>GPA La Bàn — Biết cần bao nhiêu điểm để tới đích</title>
+  <meta name="description" content="GPA La Bàn giúp sinh viên tính GPA hệ 4, đặt mục tiêu và biết chính xác cần trung bình bao nhiêu điểm ở số tín chỉ còn lại để chạm đích.">
+  <meta name="theme-color" content="#F1F4EE">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='8' fill='%231E4FD8'/%3E%3Cpath d='M23 9l-5.2 8.8L9 23l5.2-8.8z' fill='%23FFD84A'/%3E%3Cpath d='M23 9l-5.2 8.8L16 16z' fill='%2312233B' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%23FBFCF8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="../suite.css"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" aria-current="page">GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a></nav>
+  <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
+            <rect x="1" y="1" width="30" height="30" rx="8" fill="#1E4FD8"/>
+            <path d="M23 9l-5.2 8.8L9 23l5.2-8.8z" fill="#FFD84A"/>
+            <path d="M23 9l-5.2 8.8L16 16z" fill="#12233B" opacity=".55"/>
+            <circle cx="16" cy="16" r="1.8" fill="#FBFCF8"/>
+          </svg>
+        </span>
+        <div class="brand__text">
+          <h1 class="brand__name">GPA La Bàn</h1>
+          <p class="brand__tagline">Biết mình cần bao nhiêu điểm để tới đích.</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost" id="btn-export">
+          <svg class="btn__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Lưu kế hoạch (.txt)
+        </button>
+        <button type="button" class="btn btn--ghost" id="btn-reset">Làm lại từ đầu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap layout" tabindex="-1">
+    <!-- NHẬP LIỆU -->
+    <div class="col col--input">
+      <div class="sample-banner" id="sample-banner" hidden>
+        <p><strong>Đang xem dữ liệu mẫu.</strong> Cứ sửa thoải mái, hoặc xóa đi để tự nhập của bạn.</p>
+        <button type="button" class="btn btn--small btn--ink" id="btn-clear-sample">Xóa dữ liệu mẫu</button>
+      </div>
+
+      <section class="card sheet" aria-labelledby="sheet-title">
+        <h2 class="section-title" id="sheet-title">Học bạ hiện tại</h2>
+        <p class="card__lead">Các học phần bạn đã có điểm, tính theo thang chữ hệ 4.</p>
+
+        <form class="add-form" id="course-form" novalidate>
+          <div class="field field--grow">
+            <label for="course-name">Tên môn</label>
+            <input type="text" id="course-name" name="name" placeholder="VD: Giải tích 1" autocomplete="off" aria-describedby="course-error">
+          </div>
+          <div class="field field--credits">
+            <label for="course-credits">Tín chỉ</label>
+            <input type="number" id="course-credits" name="credits" min="1" max="15" step="1" inputmode="numeric" placeholder="4" aria-describedby="course-error">
+          </div>
+          <div class="field field--grade">
+            <label for="course-grade">Điểm</label>
+            <select id="course-grade" name="grade" aria-describedby="course-error"></select>
+          </div>
+          <button type="submit" class="btn btn--primary add-form__submit">Thêm môn</button>
+        </form>
+        <p class="form-error" id="course-error" role="alert"></p>
+
+        <ul class="item-list" id="course-list" aria-label="Danh sách học phần đã học"></ul>
+        <p class="list-empty" id="course-empty" hidden>Chưa có học phần nào. Thêm môn đầu tiên ở biểu mẫu phía trên.</p>
+        <p class="list-summary" id="course-summary"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="plan-title">
+        <h2 class="section-title" id="plan-title">Kế hoạch sắp tới</h2>
+        <p class="card__lead">Những môn bạn sẽ học tiếp. Chưa cần điểm, có thể điền “điểm dự kiến” sau.</p>
+
+        <form class="add-form add-form--plan" id="plan-form" novalidate>
+          <div class="field field--grow">
+            <label for="plan-name">Tên môn</label>
+            <input type="text" id="plan-name" name="name" placeholder="VD: Giải tích 2" autocomplete="off" aria-describedby="plan-error">
+          </div>
+          <div class="field field--credits">
+            <label for="plan-credits">Tín chỉ</label>
+            <input type="number" id="plan-credits" name="credits" min="1" max="15" step="1" inputmode="numeric" placeholder="4" aria-describedby="plan-error">
+          </div>
+          <button type="submit" class="btn btn--primary add-form__submit">Thêm môn</button>
+        </form>
+        <p class="form-error" id="plan-error" role="alert"></p>
+
+        <ul class="item-list" id="plan-list" aria-label="Danh sách môn sắp học"></ul>
+        <p class="list-empty" id="plan-empty" hidden>Chưa có môn nào trong kế hoạch. Thêm vài môn sắp học để la bàn tính được điểm cần đạt.</p>
+        <p class="list-summary" id="plan-summary"></p>
+      </section>
+    </div>
+
+    <!-- KẾT QUẢ -->
+    <div class="col col--result">
+      <section class="card compass" aria-labelledby="compass-title">
+        <div class="compass__head">
+          <h2 class="section-title" id="compass-title">Đích đến</h2>
+          <span class="chip chip--status" id="status-chip" data-tone="neutral">Bắt đầu</span>
+        </div>
+
+        <div class="target">
+          <label class="target__label" for="target-input">GPA mục tiêu (hệ 4)</label>
+          <div class="target__row">
+            <div class="target__control">
+              <input class="target__input" id="target-input" name="target" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="target-error target-hint">
+              <span class="target__suffix" aria-hidden="true">/ 4,0</span>
+            </div>
+            <div class="chips" id="target-presets" role="group" aria-label="Mốc GPA mục tiêu nhanh"></div>
+          </div>
+          <p class="field-hint" id="target-hint">Chọn nhanh một mốc xếp loại, hoặc tự nhập con số của bạn.</p>
+          <p class="form-error" id="target-error" role="alert"></p>
+        </div>
+
+        <div class="gauge">
+          <svg class="gauge__svg" id="gauge-svg" viewBox="0 0 360 232" role="img" aria-labelledby="gauge-desc">
+            <desc id="gauge-desc">Biểu đồ bán nguyệt GPA từ 0 đến 4.</desc>
+          </svg>
+          <ul class="gauge__legend" aria-hidden="true">
+            <li class="legend-item"><i class="legend-dot legend-dot--blue"></i>GPA hiện tại</li>
+            <li class="legend-item"><i class="legend-dot legend-dot--yellow"></i>Mục tiêu</li>
+            <li class="legend-item" id="legend-projected" hidden><i class="legend-dot legend-dot--green"></i>Dự phóng</li>
+          </ul>
+        </div>
+
+        <div class="answer" id="answer-live" aria-live="polite" aria-atomic="true">
+          <p class="answer__kicker" id="result-kicker"></p>
+          <h3 class="answer__headline" id="result-headline"></h3>
+          <p class="answer__sub" id="result-sub"></p>
+        </div>
+
+        <dl class="stats" id="stats">
+          <div class="stat">
+            <dt>GPA hiện tại</dt>
+            <dd id="stat-current">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Tín chỉ đã học</dt>
+            <dd id="stat-credits">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Tín chỉ còn lại</dt>
+            <dd id="stat-planned">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Cao nhất có thể</dt>
+            <dd id="stat-max">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card whatif" aria-labelledby="whatif-title">
+        <h2 class="section-title" id="whatif-title">Thử điểm dự kiến</h2>
+        <p class="card__lead">Gán điểm mong đợi cho từng môn sắp học để xem GPA sẽ đi tới đâu.</p>
+        <div class="whatif__quick" id="whatif-quick" role="group" aria-label="Thử nhanh điểm dự kiến" hidden>
+          <span class="quick__label">Thử nhanh</span>
+          <button type="button" class="chip chip--quick" data-whatif="A">Toàn A</button>
+          <button type="button" class="chip chip--quick" data-whatif="B+">Toàn B+</button>
+          <button type="button" class="chip chip--quick" data-whatif="B">Toàn B</button>
+          <button type="button" class="chip chip--quick chip--clear" data-whatif="">Bỏ dự kiến</button>
+        </div>
+        <div class="whatif__body" id="whatif-body" aria-live="polite"></div>
+      </section>
+
+      <details class="card method">
+        <summary class="method__summary">Cách tính &amp; thang điểm</summary>
+        <div class="method__body">
+          <p>GPA hệ 4 bằng tổng điểm (tín chỉ × điểm hệ 4 của từng môn) chia cho tổng tín chỉ. Môn F (0,0) vẫn được tính vào tổng tín chỉ.</p>
+          <p>Với <em>C</em> tín chỉ đã học (GPA <em>G</em>), <em>x</em> tín chỉ sắp học và mục tiêu <em>T</em>:</p>
+          <ul class="formula-list">
+            <li>Điểm trung bình cần đạt ở phần còn lại: <code>(T × (C + x) − G × C) ÷ x</code></li>
+            <li>GPA cao nhất có thể đạt: <code>(G × C + 4 × x) ÷ (C + x)</code></li>
+          </ul>
+          <div class="table-scroll">
+            <table class="scale-table">
+              <caption>Thang điểm chữ hệ 4 dùng trong công cụ</caption>
+              <thead>
+                <tr><th scope="col">Điểm chữ</th><th scope="col">Ý nghĩa</th><th scope="col">Hệ 4</th></tr>
+              </thead>
+              <tbody id="scale-body"></tbody>
+            </table>
+          </div>
+          <p class="method__note">Mỗi trường có thể có thang quy đổi và mốc xếp loại riêng. Hãy đối chiếu với quy chế đào tạo của trường bạn trước khi ra quyết định.</p>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <footer class="wrap footer">
+    <p>GPA La Bàn · Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi đi đâu cả.<span id="storage-warning" hidden> Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</span></p>
+  </footer>
+
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <h2 class="dialog__title" id="confirm-title">Bắt đầu lại từ đầu?</h2>
+    <p class="dialog__text" id="confirm-desc">Toàn bộ học phần, kế hoạch và mục tiêu đã nhập sẽ bị xóa. Bạn không thể hoàn tác.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--ghost" id="confirm-cancel">Giữ lại</button>
+      <button type="button" class="btn btn--danger" id="confirm-ok">Xóa tất cả</button>
+    </div>
+  </dialog>
+
+  <p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+
+  <noscript>
+    <p class="wrap noscript">GPA La Bàn cần JavaScript để tính toán. Hãy bật JavaScript rồi tải lại trang.</p>
+  </noscript>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

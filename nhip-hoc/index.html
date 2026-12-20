@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Nhịp Học — Đồng hồ Pomodoro cho việc học mỗi ngày</title>
+  <meta name="description" content="Nhịp Học giúp bạn tập trung theo nhịp Pomodoro, gắn mỗi phiên với một việc cần làm và xem phút tập trung của 7 ngày qua.">
+  <meta name="theme-color" content="#EFF1F5">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="../suite.css"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" aria-current="page">Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a></nav>
+  <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
+            <circle cx="16" cy="17" r="11" fill="#FFFFFF" stroke="#14304D" stroke-width="2"/>
+            <path d="M16 17V10" stroke="#D3542E" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M12 3h8" stroke="#14304D" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="brand__text">
+          <h1 class="brand__name">Nhịp Học</h1>
+          <p class="brand__tagline">Tập trung theo nhịp, nghỉ đúng lúc.</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost" id="btn-reset-all">Làm lại từ đầu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap layout" tabindex="-1">
+    <!-- ĐỒNG HỒ -->
+    <div class="col col--timer">
+      <section class="card timer-card" aria-labelledby="timer-title">
+        <div class="timer-card__head">
+          <h2 class="section-title" id="timer-title">Đồng hồ tập trung</h2>
+          <span class="chip chip--status" id="timer-status-chip" data-tone="neutral">Sẵn sàng</span>
+        </div>
+
+        <div class="mode-tabs" id="mode-tabs" role="group" aria-label="Chọn phần của đồng hồ">
+          <button type="button" class="mode-tab" data-mode="focus" aria-pressed="true">Tập trung</button>
+          <button type="button" class="mode-tab" data-mode="short" aria-pressed="false">Nghỉ ngắn</button>
+          <button type="button" class="mode-tab" data-mode="long" aria-pressed="false">Nghỉ dài</button>
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" id="timer-ring-svg" viewBox="0 0 200 200" role="img" aria-labelledby="ring-desc">
+            <desc id="ring-desc">Vòng tròn thời gian còn lại của phiên hiện tại.</desc>
+            <circle class="ring-track" cx="100" cy="100" r="84"></circle>
+            <circle class="ring-fg" id="timer-ring" cx="100" cy="100" r="84"></circle>
+          </svg>
+          <div class="ring-center">
+            <p class="timer-time" id="timer-time">25:00</p>
+            <p class="timer-mode-label" id="timer-mode-label">Tập trung</p>
+          </div>
+        </div>
+
+        <p class="cycle-count" id="cycle-count">Đã tập trung hôm nay: 0 phiên</p>
+
+        <div class="field">
+          <label for="timer-task">Gắn phiên tập trung với việc</label>
+          <select id="timer-task" name="timerTask"></select>
+        </div>
+
+        <div class="timer-controls">
+          <button type="button" class="btn btn--primary btn--start" id="btn-start-toggle">Bắt đầu</button>
+          <button type="button" class="btn btn--ghost" id="btn-reset-timer">Đặt lại</button>
+          <button type="button" class="btn btn--ghost" id="btn-skip-phase">Bỏ qua phần này</button>
+        </div>
+
+        <form class="settings-form" id="settings-form" novalidate>
+          <h3 class="subsection-title">Thời lượng mỗi phần (phút)</h3>
+          <div class="settings-grid">
+            <div class="field">
+              <label for="settings-focus">Tập trung</label>
+              <input type="number" id="settings-focus" name="focusMin" min="1" max="120" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="settings-short">Nghỉ ngắn</label>
+              <input type="number" id="settings-short" name="shortMin" min="1" max="120" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="settings-long">Nghỉ dài</label>
+              <input type="number" id="settings-long" name="longMin" min="1" max="120" step="1" inputmode="numeric">
+            </div>
+          </div>
+          <p class="form-error" id="settings-error" role="alert"></p>
+          <button type="submit" class="btn btn--ghost btn--small" id="btn-save-settings">Lưu thời lượng</button>
+          <p class="settings-hint" id="settings-hint">Sau mỗi 4 phiên tập trung sẽ có một lần nghỉ dài.</p>
+        </form>
+      </section>
+    </div>
+
+    <!-- VIỆC & THỐNG KÊ -->
+    <div class="col col--side">
+      <div class="sample-banner" id="sample-banner" hidden>
+        <p><strong>Đang xem dữ liệu mẫu.</strong> Cứ bấm giờ thử, hoặc xóa đi để tạo việc của bạn.</p>
+        <button type="button" class="btn btn--small btn--ink" id="btn-clear-sample">Xóa dữ liệu mẫu</button>
+      </div>
+
+      <section class="card stats-card" aria-labelledby="stats-title">
+        <h2 class="section-title" id="stats-title">Hôm nay bạn đã học</h2>
+        <dl class="stats">
+          <div class="stat">
+            <dt>Phút tập trung</dt>
+            <dd id="stat-focus-min">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Phiên đã xong</dt>
+            <dd id="stat-sessions">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Việc đã xong</dt>
+            <dd id="stat-tasks-done">—</dd>
+          </div>
+        </dl>
+        <h3 class="subsection-title">Phút tập trung 7 ngày qua</h3>
+        <div class="week-bars" id="week-bars" aria-label="Biểu đồ phút tập trung 7 ngày qua"></div>
+      </section>
+
+      <section class="card sheet" aria-labelledby="tasks-title">
+        <h2 class="section-title" id="tasks-title">Việc cần làm</h2>
+        <form class="task-form" id="task-form" novalidate>
+          <div class="field field--grow">
+            <label for="task-text">Việc cần làm</label>
+            <input type="text" id="task-text" name="taskText" placeholder="VD: Ôn Giải tích chương 3" autocomplete="off" aria-describedby="task-error">
+          </div>
+          <div class="field field--estimate">
+            <label for="task-estimate">Ước lượng (phiên)</label>
+            <select id="task-estimate" name="taskEstimate" aria-describedby="task-error"></select>
+          </div>
+          <button type="submit" class="btn btn--primary task-form__submit" id="btn-add-task">Thêm việc</button>
+        </form>
+        <p class="form-error" id="task-error" role="alert"></p>
+        <ul class="item-list" id="task-list" aria-label="Danh sách việc cần làm"></ul>
+        <p class="list-empty" id="task-empty" hidden>Chưa có việc nào. Thêm một việc ở biểu mẫu phía trên rồi bấm Bắt đầu ở đồng hồ.</p>
+        <p class="list-summary" id="task-summary"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="history-title">
+        <h2 class="section-title" id="history-title">Phiên tập trung gần đây</h2>
+        <ul class="history-list" id="history-list" aria-label="Lịch sử phiên tập trung"></ul>
+        <p class="list-empty" id="history-empty" hidden>Chưa có phiên tập trung nào được ghi lại. Hoàn thành một phiên ở đồng hồ để bắt đầu lịch sử.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Nhịp Học · Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi đi đâu cả.<span id="storage-warning" hidden> Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</span></p>
+  </footer>
+
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <h2 class="dialog__title" id="confirm-title">Bắt đầu lại từ đầu?</h2>
+    <p class="dialog__text" id="confirm-desc">Toàn bộ việc cần làm, phiên đã ghi và cài đặt thời lượng sẽ bị xóa. Bạn không thể hoàn tác.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--ghost" id="confirm-cancel">Giữ lại</button>
+      <button type="button" class="btn btn--danger" id="confirm-ok">Xóa tất cả</button>
+    </div>
+  </dialog>
+
+  <p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+
+  <noscript>
+    <p class="wrap noscript">Nhịp Học cần JavaScript để bấm giờ. Hãy bật JavaScript rồi tải lại trang.</p>
+  </noscript>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
