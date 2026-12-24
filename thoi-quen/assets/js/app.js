@@ -1,0 +1,1022 @@
+/*
+ * Thói Quen — app.js
+ * Theo dõi thói quen theo ngày tùy chọn (sửa được ngày cũ), chuỗi có
+ * ngày nghỉ, bản đồ nhiệt theo tháng, đếm nghỉ mắt, nhật ký ngày riêng
+ * tư, mục tiêu dài hạn, tổng kết tuần và kế hoạch tuần sau.
+ * Mọi phép tính thuần nằm ở core.js (window.ThoiQuenCore).
+ */
+(function () {
+  'use strict';
+
+  var core = window.ThoiQuenCore;
+  if (!core) return;
+
+  var STORAGE_KEY = 'thoi-quen/v1';
+  var NHIP_KEY = 'nhip-hoc/v1';
+  var idSeq = 0;
+  var announceTimer = null;
+
+  var state = null;
+  var ui = {};
+  var selectedDay = null;
+  var monthCursor = null;
+  var journalMood = null;
+  var journalDirty = false;
+  var eye = {
+    phase: 'work',
+    running: false,
+    endAt: 0,
+    remainingMs: 0,
+    totalMs: 0,
+    tickId: null
+  };
+
+  function byId(id) { return document.getElementById(id); }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function makeId() {
+    idSeq += 1;
+    return 'h' + idSeq + '-' + Math.floor(Math.random() * 1e6).toString(36);
+  }
+
+  function announce(message) {
+    if (!ui.srStatus) return;
+    window.clearTimeout(announceTimer);
+    ui.srStatus.textContent = '';
+    announceTimer = window.setTimeout(function () { ui.srStatus.textContent = message; }, 30);
+  }
+
+  function fmtDay(day) {
+    return day ? day.slice(8, 10) + '/' + day.slice(5, 7) + '/' + day.slice(0, 4) : '';
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function today() { return core.todayString(); }
+
+  function shiftMonth(dayStr, delta) {
+    var y = Number(dayStr.slice(0, 4));
+    var m = Number(dayStr.slice(5, 7)) + delta;
+    while (m < 1) { m += 12; y -= 1; }
+    while (m > 12) { m -= 12; y += 1; }
+    return y + '-' + pad2(m) + '-01';
+  }
+
+  /* ---------- Trạng thái & lưu trữ ---------- */
+
+  function sampleState() {
+    var t = today();
+    var habits = [
+      { id: 'habit-stretch', name: 'Giãn cơ buổi sáng', group: 'morning', kind: 'check', unit: '', targetAmount: 1, days: [], weeklyTarget: 0, active: true, createdDay: t },
+      { id: 'habit-read', name: 'Đọc sách buổi tối', group: 'evening', kind: 'check', unit: '', targetAmount: 1, days: [1, 3, 5], weeklyTarget: 0, active: true, createdDay: t },
+      { id: 'habit-water', name: 'Uống nước', group: 'any', kind: 'count', unit: 'ly', targetAmount: 8, days: [], weeklyTarget: 0, active: true, createdDay: t }
+    ];
+    var entries = {};
+    entries['habit-stretch'] = {};
+    entries['habit-stretch'][t] = { status: 'done', value: null, at: Date.now() };
+    var journal = {};
+    journal[t] = { answers: { nho: 'Một ngày khá yên tĩnh.' }, mood: 'tot', updatedAt: Date.now() };
+    return {
+      habits: habits,
+      entries: entries,
+      journal: journal,
+      goals: [{
+        id: 'goal-sample', title: 'Đọc 12 cuốn sách trong năm', deadlineDay: null,
+        milestones: [
+          { id: 'ms1', text: 'Đọc xong 3 cuốn đầu', dueDay: null, done: true },
+          { id: 'ms2', text: 'Đọc xong 6 cuốn', dueDay: null, done: false }
+        ]
+      }],
+      nextWeekPlan: [],
+      eye: { workMin: 20, restSec: 20, cycles: 0, day: t },
+      isSample: true
+    };
+  }
+
+  function emptyState() {
+    return {
+      habits: [], entries: {}, journal: {}, goals: [], nextWeekPlan: [],
+      eye: { workMin: 20, restSec: 20, cycles: 0, day: null },
+      isSample: false
+    };
+  }
+
+  function assignIds(items) {
+    var used = {};
+    return items.map(function (item) {
+      var copy = {};
+      Object.keys(item).forEach(function (k) { copy[k] = item[k]; });
+      if (typeof copy.id !== 'string' || !copy.id || used[copy.id]) copy.id = makeId();
+      used[copy.id] = true;
+      return copy;
+    });
+  }
+
+  function loadInitialState() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    if (raw) {
+      var parsed = null;
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+      var norm = parsed ? core.normalizeState(parsed) : null;
+      if (norm) {
+        norm.habits = assignIds(norm.habits);
+        norm.goals = assignIds(norm.goals);
+        norm.goals.forEach(function (g) { g.milestones = assignIds(g.milestones || []); });
+        norm.nextWeekPlan = assignIds(norm.nextWeekPlan);
+        norm.isSample = parsed.isSample === true;
+        return norm;
+      }
+    }
+    return sampleState();
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 1,
+        habits: state.habits,
+        entries: state.entries,
+        journal: state.journal,
+        goals: state.goals,
+        nextWeekPlan: state.nextWeekPlan,
+        eye: state.eye,
+        isSample: state.isSample === true
+      }));
+      if (ui.storageWarning) ui.storageWarning.hidden = true;
+    } catch (e) {
+      if (ui.storageWarning) ui.storageWarning.hidden = false;
+    }
+  }
+
+  function markEdited() {
+    state.isSample = false;
+    saveState();
+  }
+
+  function findHabit(id) {
+    for (var i = 0; i < state.habits.length; i++) {
+      if (state.habits[i].id === id) return state.habits[i];
+    }
+    return null;
+  }
+
+  /* ---------- Thói quen theo ngày ---------- */
+
+  function scheduleText(habit) {
+    if (!habit.days || !habit.days.length) return 'Hằng ngày';
+    return habit.days.map(function (d) { return core.WEEKDAY_LABELS[d - 1]; }).join(', ');
+  }
+
+  function setEntry(habit, status, value) {
+    if (!state.entries[habit.id]) state.entries[habit.id] = {};
+    if (status === null) {
+      delete state.entries[habit.id][selectedDay];
+    } else {
+      state.entries[habit.id][selectedDay] = {
+        status: status,
+        value: status === 'skip' ? null : value,
+        at: Date.now()
+      };
+    }
+    if (!Object.keys(state.entries[habit.id]).length) delete state.entries[habit.id];
+    markEdited();
+    renderHabits();
+    renderHeatmap();
+    renderSummary();
+  }
+
+  function buildHabitRow(habit) {
+    var li = el('li', 'habit-row');
+    li.id = 'habit-' + habit.id;
+    var occ = core.occurrenceStatus(habit, state.entries, selectedDay);
+    if (occ.satisfied) li.classList.add('is-done');
+    if (occ.skipped) li.classList.add('is-skip');
+
+    var main = el('div', 'habit-main');
+    main.appendChild(el('span', 'habit-name', habit.name));
+    var monday = core.mondayOf(selectedDay);
+    var week = core.weeklyProgress(habit, state.entries, monday);
+    var st = core.streak(habit, state.entries, today());
+    var meta = scheduleText(habit) + ' · ' + core.GROUP_LABEL[habit.group] +
+      ' · Chuỗi ' + st.count + ' lần đạt · Tuần này ' + week.done + '/' + week.target;
+    if (habit.kind === 'count') {
+      meta += ' · Mục tiêu mỗi lần: ' + habit.targetAmount + ' ' + habit.unit;
+    }
+    if (!occ.scheduled) meta += ' · Không đặt lịch ngày này';
+    else if (occ.satisfied) meta += ' · Đã đạt ngày này';
+    else if (occ.skipped) meta += ' · Đã báo nghỉ ngày này';
+    main.appendChild(el('span', 'habit-meta', meta));
+    li.appendChild(main);
+
+    var actions = el('div', 'habit-actions');
+    if (occ.scheduled) {
+      if (habit.kind === 'count') {
+        var countInput = document.createElement('input');
+        countInput.type = 'number';
+        countInput.min = '0';
+        countInput.step = '1';
+        countInput.className = 'count-input';
+        countInput.placeholder = 'Số ' + habit.unit;
+        countInput.value = occ.entry && occ.entry.value !== null ? String(occ.entry.value) : '';
+        countInput.setAttribute('aria-label', 'Số lượng cho thói quen ' + habit.name + ' ngày ' + fmtDay(selectedDay));
+        actions.appendChild(countInput);
+        var saveCount = el('button', 'btn btn--primary btn--small', 'Lưu số lượng');
+        saveCount.type = 'button';
+        saveCount.addEventListener('click', function () {
+          var v = Number(countInput.value);
+          if (!isFinite(v) || v < 0) {
+            announce('Số lượng không hợp lệ. Hãy nhập số từ 0 trở lên.');
+            countInput.focus();
+            return;
+          }
+          if (v === 0) setEntry(habit, null, null);
+          else setEntry(habit, 'done', v);
+          announce(v > 0
+            ? 'Đã ghi ' + v + ' ' + habit.unit + ' cho ' + habit.name + '.'
+            : 'Đã bỏ ghi nhận của ' + habit.name + ' ngày ' + fmtDay(selectedDay) + '.');
+        });
+        actions.appendChild(saveCount);
+      } else {
+        var doneBtn = el('button', 'btn btn--small' + (occ.satisfied ? ' btn--primary' : ''),
+          occ.satisfied ? 'Đã xong — bấm để bỏ' : 'Đánh dấu đã xong');
+        doneBtn.type = 'button';
+        doneBtn.addEventListener('click', function () {
+          if (occ.satisfied) setEntry(habit, null, null);
+          else setEntry(habit, 'done', null);
+        });
+        actions.appendChild(doneBtn);
+      }
+      var skipBtn = el('button', 'btn btn--ghost btn--small',
+        occ.skipped ? 'Hủy báo nghỉ' : 'Báo nghỉ hôm nay');
+      skipBtn.type = 'button';
+      skipBtn.addEventListener('click', function () {
+        if (occ.skipped) setEntry(habit, null, null);
+        else setEntry(habit, 'skip', null);
+        announce(occ.skipped
+          ? 'Đã hủy báo nghỉ của ' + habit.name + '.'
+          : 'Đã báo nghỉ ' + habit.name + ' ngày ' + fmtDay(selectedDay) + '. Ngày nghỉ không phá chuỗi.');
+      });
+      actions.appendChild(skipBtn);
+    }
+
+    var pauseBtn = el('button', 'btn btn--ghost btn--small', 'Tạm dừng');
+    pauseBtn.type = 'button';
+    pauseBtn.addEventListener('click', function () {
+      habit.active = false;
+      markEdited();
+      renderHabits();
+      renderHeatmap();
+      renderSummary();
+      announce('Đã tạm dừng thói quen: ' + habit.name + '.');
+    });
+    actions.appendChild(pauseBtn);
+
+    var delBtn = el('button', 'icon-btn', '×');
+    delBtn.type = 'button';
+    delBtn.setAttribute('aria-label', 'Xóa thói quen ' + habit.name);
+    delBtn.addEventListener('click', function () {
+      if (window.confirm && !window.confirm('Xóa thói quen "' + habit.name + '" và toàn bộ lịch sử của nó?')) return;
+      if (window.GocNhoSharedTrash) {
+        window.GocNhoSharedTrash.push('thoi-quen', habit.id, habit.name, {
+          habit: JSON.parse(JSON.stringify(habit)),
+          entries: JSON.parse(JSON.stringify(state.entries[habit.id] || {}))
+        });
+      }
+      state.habits = state.habits.filter(function (h) { return h.id !== habit.id; });
+      delete state.entries[habit.id];
+      state.nextWeekPlan = (state.nextWeekPlan || []).filter(function (p) { return p.sourceId !== habit.id; });
+      markEdited();
+      renderHabits();
+      renderHeatmap();
+      renderSummary();
+      renderPlan();
+      announce('Đã xóa thói quen: ' + habit.name + '.');
+    });
+    actions.appendChild(delBtn);
+    li.appendChild(actions);
+    return li;
+  }
+
+  function renderHabits() {
+    if (!ui.selectedDayLabel) return;
+    var isToday = selectedDay === today();
+    ui.selectedDayLabel.textContent = (isToday ? 'Hôm nay — ' : '') + fmtDay(selectedDay) +
+      ' (' + core.WEEKDAY_LABELS[core.weekdayOf(selectedDay) - 1] + ')';
+    var groups = { morning: ui.routineMorning, evening: ui.routineEvening, any: ui.routineAny };
+    Object.keys(groups).forEach(function (k) { groups[k].textContent = ''; });
+    ui.pausedList.textContent = '';
+    var activeCount = 0;
+    state.habits.forEach(function (habit) {
+      if (habit.active === false) {
+        var li = el('li', 'habit-row');
+        var main = el('div', 'habit-main');
+        main.appendChild(el('span', 'habit-name', habit.name));
+        main.appendChild(el('span', 'habit-meta', scheduleText(habit) + ' · đang tạm dừng'));
+        li.appendChild(main);
+        var resume = el('button', 'btn btn--small', 'Mở lại');
+        resume.type = 'button';
+        resume.addEventListener('click', function () {
+          habit.active = true;
+          markEdited();
+          renderHabits();
+          renderHeatmap();
+          renderSummary();
+        });
+        li.appendChild(resume);
+        ui.pausedList.appendChild(li);
+        return;
+      }
+      activeCount += 1;
+      groups[habit.group].appendChild(buildHabitRow(habit));
+    });
+    ui.habitEmpty.hidden = activeCount > 0;
+    ui.pausedEmpty.hidden = state.habits.some(function (h) { return h.active === false; });
+  }
+
+  function handleAddHabit(e) {
+    e.preventDefault();
+    ui.habitError.textContent = '';
+    var days = [];
+    ui.habitDays.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) {
+      days.push(Number(cb.value));
+    });
+    var res = core.validateHabit({
+      name: ui.habitName.value,
+      group: ui.habitGroup.value,
+      kind: ui.habitKind.value,
+      unit: ui.habitUnit.value,
+      targetAmount: ui.habitTarget.value,
+      days: days,
+      weeklyTarget: ui.habitWeekly.value
+    });
+    if (!res.ok) {
+      ui.habitError.textContent = [res.errors.name, res.errors.targetAmount, res.errors.weeklyTarget, res.errors.unit]
+        .filter(Boolean).join(' ');
+      ui.habitName.focus();
+      return;
+    }
+    var habit = {
+      id: makeId(),
+      name: res.value.name,
+      group: res.value.group,
+      kind: res.value.kind,
+      unit: res.value.unit,
+      targetAmount: res.value.targetAmount,
+      days: res.value.days,
+      weeklyTarget: res.value.weeklyTarget,
+      active: true,
+      createdDay: today()
+    };
+    state.habits.push(habit);
+    markEdited();
+    renderHabits();
+    renderHeatmap();
+    renderSummary();
+    ui.habitForm.reset();
+    ui.habitKind.value = 'check';
+    ui.habitCountRow.hidden = true;
+    announce('Đã thêm thói quen: ' + habit.name + '.');
+    ui.habitName.focus();
+  }
+
+  /* ---------- Bản đồ nhiệt ---------- */
+
+  function renderHeatmap() {
+    var grid = ui.heatmapGrid;
+    if (!grid) return;
+    grid.textContent = '';
+    if (!monthCursor) monthCursor = selectedDay;
+    ui.heatmapLabel.textContent = 'Tháng ' + monthCursor.slice(5, 7) + '/' + monthCursor.slice(0, 4);
+    core.WEEKDAY_LABELS.forEach(function (label) {
+      grid.appendChild(el('span', 'heat-head', label));
+    });
+    var cells = core.heatmapMonth(state.habits, state.entries, monthCursor);
+    cells.forEach(function (cell) {
+      var btn = el('button', 'heat-cell level-' + cell.level +
+        (cell.inMonth ? '' : ' is-outside') +
+        (cell.day === today() ? ' is-today' : '') +
+        (cell.day === selectedDay ? ' is-selected' : ''), String(Number(cell.day.slice(8, 10))));
+      btn.type = 'button';
+      btn.dataset.day = cell.day;
+      btn.title = fmtDay(cell.day) + ': ' + cell.done + '/' + cell.scheduled + ' thói quen đạt';
+      btn.setAttribute('aria-label', 'Ngày ' + fmtDay(cell.day) + ', đạt ' + cell.done + '/' + cell.scheduled);
+      btn.addEventListener('click', function () { selectDay(cell.day); });
+      grid.appendChild(btn);
+    });
+  }
+
+  /* ---------- Nghỉ mắt 20–20–20 ---------- */
+
+  function eyeConfig() {
+    var work = Number(ui.eyeWork.value);
+    var rest = Number(ui.eyeRest.value);
+    return {
+      workMin: isFinite(work) && Math.floor(work) === work && work >= 1 && work <= 180 ? work : 20,
+      restSec: isFinite(rest) && Math.floor(rest) === rest && rest >= 5 && rest <= 600 ? rest : 20,
+      valid: isFinite(work) && Math.floor(work) === work && work >= 1 && work <= 180 &&
+        isFinite(rest) && Math.floor(rest) === rest && rest >= 5 && rest <= 600
+    };
+  }
+
+  function eyeTotalFor(phase, cfg) {
+    return phase === 'rest' ? cfg.restSec * 1000 : cfg.workMin * 60000;
+  }
+
+  function eyeRemainingMs() {
+    if (eye.running && eye.endAt) return Math.max(0, eye.endAt - Date.now());
+    return Math.max(0, eye.remainingMs);
+  }
+
+  function fmtClock(ms) {
+    var totalSec = Math.ceil(ms / 1000);
+    var m = Math.floor(totalSec / 60);
+    var s = totalSec % 60;
+    return pad2(m) + ':' + pad2(s);
+  }
+
+  function eyeCyclesToday() {
+    return state.eye && state.eye.day === today() ? state.eye.cycles : 0;
+  }
+
+  function renderEye() {
+    var remain = eyeRemainingMs();
+    if (!remain && !eye.totalMs) {
+      var cfg = eyeConfig();
+      remain = eyeTotalFor(eye.phase, cfg);
+      eye.totalMs = remain;
+      eye.remainingMs = remain;
+    }
+    ui.eyeDisplay.textContent = fmtClock(remain);
+    ui.eyePhase.textContent = eye.running
+      ? (eye.phase === 'rest' ? 'Đang nghỉ mắt — nhìn xa khoảng 6 mét' : 'Đang làm việc — tới giờ nghỉ mắt sẽ tự chuyển')
+      : 'Sẵn sàng';
+    ui.btnEyeToggle.textContent = eye.running ? 'Tạm dừng' : (eye.remainingMs < eye.totalMs && eye.remainingMs > 0 ? 'Tiếp tục' : 'Bắt đầu');
+    ui.eyeCycles.textContent = String(eyeCyclesToday());
+  }
+
+  function stopEyeTick() {
+    if (eye.tickId !== null) {
+      window.clearInterval(eye.tickId);
+      eye.tickId = null;
+    }
+  }
+
+  function completeEyePhase() {
+    var cfg = eyeConfig();
+    if (eye.phase === 'work') {
+      eye.phase = 'rest';
+      eye.totalMs = eyeTotalFor('rest', cfg);
+      eye.remainingMs = eye.totalMs;
+      eye.endAt = Date.now() + eye.remainingMs;
+      announce('Đã tới giờ nghỉ mắt. Hãy nhìn xa khoảng 6 mét.');
+    } else {
+      var t = today();
+      if (!state.eye || state.eye.day !== t) {
+        state.eye = { workMin: cfg.workMin, restSec: cfg.restSec, cycles: 0, day: t };
+      }
+      state.eye.cycles += 1;
+      state.eye.workMin = cfg.workMin;
+      state.eye.restSec = cfg.restSec;
+      state.eye.day = t;
+      saveState();
+      eye.phase = 'work';
+      eye.totalMs = eyeTotalFor('work', cfg);
+      eye.remainingMs = eye.totalMs;
+      eye.endAt = Date.now() + eye.remainingMs;
+      announce('Đã hoàn thành một chu kỳ nghỉ mắt hôm nay: ' + state.eye.cycles + '.');
+    }
+    renderEye();
+  }
+
+  function tickEye() {
+    if (!eye.running) return;
+    if (Date.now() >= eye.endAt) completeEyePhase();
+    else renderEye();
+  }
+
+  function toggleEye() {
+    var cfg = eyeConfig();
+    if (!cfg.valid) {
+      ui.eyeError.textContent = 'Phút làm việc phải là số nguyên 1–180, giây nghỉ mắt 5–600.';
+      return;
+    }
+    ui.eyeError.textContent = '';
+    if (eye.running) {
+      eye.remainingMs = eyeRemainingMs();
+      eye.running = false;
+      eye.endAt = 0;
+      stopEyeTick();
+      renderEye();
+      announce('Đã tạm dừng bộ đếm nghỉ mắt.');
+      return;
+    }
+    if (!eye.totalMs || eye.remainingMs <= 0 || eye.remainingMs >= eye.totalMs) {
+      eye.phase = 'work';
+      eye.totalMs = eyeTotalFor('work', cfg);
+      eye.remainingMs = eye.totalMs;
+    }
+    eye.endAt = Date.now() + eye.remainingMs;
+    eye.running = true;
+    stopEyeTick();
+    eye.tickId = window.setInterval(tickEye, 200);
+    renderEye();
+    announce('Đã bắt đầu: ' + cfg.workMin + ' phút làm việc, ' + cfg.restSec + ' giây nghỉ mắt.');
+  }
+
+  function resetEye() {
+    stopEyeTick();
+    var cfg = eyeConfig();
+    eye.running = false;
+    eye.phase = 'work';
+    eye.endAt = 0;
+    eye.totalMs = eyeTotalFor('work', cfg);
+    eye.remainingMs = eye.totalMs;
+    renderEye();
+    announce('Đã đặt lại bộ đếm nghỉ mắt.');
+  }
+
+  /* ---------- Nhật ký ngày ---------- */
+
+  function buildMoodRow() {
+    ui.moodRow.textContent = '';
+    core.MOODS.forEach(function (mood) {
+      var btn = el('button', 'btn btn--small mood-btn', core.MOOD_LABEL[mood]);
+      btn.type = 'button';
+      btn.dataset.mood = mood;
+      btn.setAttribute('aria-pressed', journalMood === mood ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        journalMood = journalMood === mood ? null : mood;
+        journalDirty = true;
+        buildMoodRow();
+      });
+      ui.moodRow.appendChild(btn);
+    });
+  }
+
+  function renderJournal() {
+    var item = state.journal[selectedDay] || { answers: {}, mood: null };
+    journalMood = item.mood || null;
+    journalDirty = false;
+    buildMoodRow();
+    ui.journalAnswers.textContent = '';
+    core.JOURNAL_QUESTIONS.forEach(function (q) {
+      var field = el('div', 'field');
+      var label = el('label', '', q.text);
+      label.htmlFor = 'journal-' + q.id;
+      var area = document.createElement('textarea');
+      area.id = 'journal-' + q.id;
+      area.rows = 3;
+      area.maxLength = core.ANSWER_MAX;
+      area.value = item.answers[q.id] || '';
+      area.dataset.questionId = q.id;
+      area.addEventListener('input', function () { journalDirty = true; });
+      field.appendChild(label);
+      field.appendChild(area);
+      ui.journalAnswers.appendChild(field);
+    });
+    ui.journalStatus.textContent = item.updatedAt
+      ? 'Nhật ký ngày ' + fmtDay(selectedDay) + ' đã lưu lúc ' + fmtTime(item.updatedAt) + '.'
+      : '';
+  }
+
+  function collectJournal() {
+    var answers = {};
+    ui.journalAnswers.querySelectorAll('textarea[data-question-id]').forEach(function (area) {
+      answers[area.dataset.questionId] = area.value;
+    });
+    return { answers: answers, mood: journalMood };
+  }
+
+  function saveJournal(announceIt) {
+    var res = core.validateJournal(collectJournal());
+    if (!res.ok) {
+      ui.journalStatus.textContent = 'Nhật ký chưa hợp lệ: hãy kiểm tra lại các câu trả lời và tâm trạng.';
+      return false;
+    }
+    var hasContent = Object.keys(res.value.answers).length > 0 || res.value.mood;
+    if (hasContent) {
+      state.journal[selectedDay] = {
+        answers: res.value.answers,
+        mood: res.value.mood,
+        updatedAt: Date.now()
+      };
+    } else {
+      delete state.journal[selectedDay];
+    }
+    markEdited();
+    journalDirty = false;
+    if (announceIt) {
+      ui.journalStatus.textContent = hasContent
+        ? 'Đã lưu nhật ký ngày ' + fmtDay(selectedDay) + '.'
+        : 'Đã xóa nội dung nhật ký của ngày ' + fmtDay(selectedDay) + '.';
+      announce(ui.journalStatus.textContent);
+    }
+    renderSummary();
+    return true;
+  }
+
+  /* ---------- Tổng kết tuần & kế hoạch tuần sau ---------- */
+
+  function readNhip() {
+    var nhipCore = window.NhipHocCore;
+    if (!nhipCore) return null;
+    var raw = null;
+    try { raw = window.localStorage.getItem(NHIP_KEY); } catch (e) { return null; }
+    if (!raw) return { tasks: [], sessions: [] };
+    try { return nhipCore.normalizeState(JSON.parse(raw)); } catch (e) { return null; }
+  }
+
+  function renderSummary() {
+    if (!ui.summaryList) return;
+    var monday = core.mondayOf(selectedDay);
+    var summary = core.weeklySummary(state.habits, state.entries, state.journal, monday);
+    ui.summaryLabel.textContent = 'Tuần ' + fmtDay(summary.monday) + ' – ' + fmtDay(summary.sunday);
+    ui.summaryTotal.textContent = 'Thói quen: đạt ' + summary.done + '/' + summary.scheduled +
+      ' lần đặt lịch (' + summary.pct + '%) · Nhật ký ' + summary.journalDays + '/7 ngày' +
+      (Object.keys(summary.moodCounts).length
+        ? ' · Tâm trạng: ' + Object.keys(summary.moodCounts).map(function (m) {
+          return core.MOOD_LABEL[m] + ' ×' + summary.moodCounts[m];
+        }).join(', ')
+        : '');
+    var nhipState = readNhip();
+    if (nhipState) {
+      var minutes = 0;
+      core.weekDays(monday).forEach(function (d) {
+        minutes += window.NhipHocCore.summarizeDay(nhipState.sessions, d).minutes;
+      });
+      var dueThisWeek = (nhipState.tasks || []).filter(function (t) {
+        return !t.parentId && t.status !== 'done' && t.dueDay >= summary.monday && t.dueDay <= summary.sunday;
+      }).length;
+      ui.summaryStudy.textContent = 'Nhịp Học tuần này: ' + minutes + ' phút tập trung · ' +
+        dueThisWeek + ' việc mở có hạn trong tuần.';
+    } else {
+      ui.summaryStudy.textContent = 'Chưa đọc được dữ liệu Nhịp Học để cộng phút học của tuần.';
+    }
+    ui.summaryList.textContent = '';
+    summary.perHabit.forEach(function (row) {
+      var li = el('li', 'habit-row');
+      var main = el('div', 'habit-main');
+      main.appendChild(el('span', 'habit-name', row.name));
+      main.appendChild(el('span', 'habit-meta',
+        'Đạt ' + row.done + '/' + row.scheduled + ' lần (' + row.pct + '%) · Chuỗi hiện tại ' + row.streak + ' lần đạt'));
+      li.appendChild(main);
+      ui.summaryList.appendChild(li);
+    });
+    if (!summary.perHabit.length) {
+      ui.summaryList.appendChild(el('li', 'list-empty', 'Chưa có thói quen nào để tổng kết.'));
+    }
+  }
+
+  function renderPlan() {
+    var list = ui.nextPlanList;
+    list.textContent = '';
+    var items = (state.nextWeekPlan || []).slice().sort(function (a, b) {
+      if (a.day !== b.day) return a.day < b.day ? -1 : 1;
+      return a.title.localeCompare(b.title, 'vi');
+    });
+    items.forEach(function (item) {
+      var li = el('li', 'habit-row');
+      var check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = item.done === true;
+      check.setAttribute('aria-label', 'Đánh dấu xong mục kế hoạch: ' + item.title);
+      check.addEventListener('change', function () {
+        item.done = check.checked;
+        markEdited();
+      });
+      li.appendChild(check);
+      var main = el('div', 'habit-main');
+      main.appendChild(el('span', 'habit-name', item.title));
+      main.appendChild(el('span', 'habit-meta',
+        fmtDay(item.day) + ' · ' + (item.source === 'nhip' ? 'từ Nhịp Học' : 'từ thói quen')));
+      li.appendChild(main);
+      var del = el('button', 'icon-btn', '×');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Xóa mục kế hoạch: ' + item.title);
+      del.addEventListener('click', function () {
+        state.nextWeekPlan = (state.nextWeekPlan || []).filter(function (p) { return p.id !== item.id; });
+        markEdited();
+        renderPlan();
+      });
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    ui.nextPlanEmpty.hidden = items.length > 0;
+  }
+
+  function handleGeneratePlan() {
+    var nhipState = readNhip();
+    if (!nhipState) {
+      ui.planStatus.textContent = 'Chưa đọc được dữ liệu Nhịp Học nên chưa tạo được kế hoạch tuần sau.';
+      return;
+    }
+    var generated = core.generateNextWeekPlan({
+      habits: state.habits,
+      entries: state.entries,
+      nhipTasks: nhipState.tasks || [],
+      fromDay: today()
+    });
+    var existingKeys = {};
+    (state.nextWeekPlan || []).forEach(function (p) { existingKeys[core.planItemKey(p)] = true; });
+    var added = 0;
+    generated.forEach(function (item) {
+      var key = core.planItemKey(item);
+      if (existingKeys[key]) return;
+      existingKeys[key] = true;
+      state.nextWeekPlan.push({
+        id: makeId(),
+        source: item.source,
+        sourceId: item.sourceId,
+        title: item.title,
+        day: item.day,
+        dueDay: item.dueDay,
+        done: false
+      });
+      added += 1;
+    });
+    markEdited();
+    renderPlan();
+    ui.planStatus.textContent = added > 0
+      ? 'Đã thêm ' + added + ' mục vào kế hoạch tuần sau.'
+      : 'Không thêm mục mới: các việc dang dở đã có trong kế hoạch tuần sau.';
+    announce(ui.planStatus.textContent);
+  }
+
+  /* ---------- Mục tiêu dài hạn ---------- */
+
+  function renderGoals() {
+    var list = ui.goalList;
+    list.textContent = '';
+    (state.goals || []).forEach(function (goal) {
+      var progress = core.goalProgress(goal);
+      var li = el('li', 'habit-row');
+      var main = el('div', 'habit-main');
+      main.appendChild(el('span', 'habit-name', goal.title));
+      var meta = 'Cột mốc: ' + progress.done + '/' + progress.total + ' (' + progress.pct + '%)';
+      if (goal.deadlineDay) meta += ' · Hạn ' + fmtDay(goal.deadlineDay);
+      main.appendChild(el('span', 'habit-meta', meta));
+      var bar = el('div', 'goal-bar');
+      var fill = el('div', 'goal-bar__fill');
+      fill.style.width = progress.pct + '%';
+      bar.appendChild(fill);
+      main.appendChild(bar);
+      li.appendChild(main);
+
+      var del = el('button', 'icon-btn', '×');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Xóa mục tiêu: ' + goal.title);
+      del.addEventListener('click', function () {
+        if (window.confirm && !window.confirm('Xóa mục tiêu "' + goal.title + '" và các cột mốc của nó?')) return;
+        state.goals = state.goals.filter(function (g) { return g.id !== goal.id; });
+        markEdited();
+        renderGoals();
+      });
+      li.appendChild(del);
+
+      var msList = el('ul', 'mini-list');
+      (goal.milestones || []).forEach(function (ms) {
+        var mli = el('li', '');
+        var check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = ms.done === true;
+        check.dataset.milestoneGoal = goal.id;
+        check.dataset.milestoneId = ms.id;
+        check.setAttribute('aria-label', 'Đánh dấu xong cột mốc: ' + ms.text);
+        mli.appendChild(check);
+        mli.appendChild(el('span', '', ms.text + (ms.dueDay ? ' · hạn ' + fmtDay(ms.dueDay) : '')));
+        msList.appendChild(mli);
+      });
+      li.appendChild(msList);
+
+      var form = el('form', 'milestone-form');
+      form.dataset.goalId = goal.id;
+      var textInput = document.createElement('input');
+      textInput.type = 'text';
+      textInput.name = 'milestoneText';
+      textInput.maxLength = 120;
+      textInput.placeholder = 'Cột mốc mới…';
+      textInput.setAttribute('aria-label', 'Tên cột mốc cho mục tiêu ' + goal.title);
+      form.appendChild(textInput);
+      var dueInput = document.createElement('input');
+      dueInput.type = 'date';
+      dueInput.name = 'milestoneDue';
+      dueInput.setAttribute('aria-label', 'Hạn cột mốc (tùy chọn)');
+      form.appendChild(dueInput);
+      var addBtn = el('button', 'btn btn--small', 'Thêm cột mốc');
+      addBtn.type = 'submit';
+      form.appendChild(addBtn);
+      li.appendChild(form);
+
+      list.appendChild(li);
+    });
+    ui.goalEmpty.hidden = (state.goals || []).length > 0;
+  }
+
+  function handleGoalSubmit(e) {
+    e.preventDefault();
+    var res = core.validateGoal({ title: ui.goalTitle.value, deadlineDay: ui.goalDeadline.value || null });
+    if (!res.ok) {
+      ui.goalError.textContent = [res.errors.title, res.errors.deadlineDay].filter(Boolean).join(' ');
+      ui.goalTitle.focus();
+      return;
+    }
+    ui.goalError.textContent = '';
+    if (!Array.isArray(state.goals)) state.goals = [];
+    state.goals.push({
+      id: makeId(), title: res.value.title, deadlineDay: res.value.deadlineDay, milestones: []
+    });
+    markEdited();
+    renderGoals();
+    ui.goalTitle.value = '';
+    ui.goalDeadline.value = '';
+    announce('Đã thêm mục tiêu: ' + res.value.title + '.');
+    ui.goalTitle.focus();
+  }
+
+  function handleGoalListSubmit(e) {
+    var form = e.target && e.target.closest ? e.target.closest('form.milestone-form') : null;
+    if (!form) return;
+    e.preventDefault();
+    var goal = null;
+    (state.goals || []).forEach(function (g) { if (g.id === form.dataset.goalId) goal = g; });
+    if (!goal) return;
+    var text = String(form.elements.milestoneText.value || '').trim();
+    if (!text || text.length > 120) {
+      announce('Hãy nhập tên cột mốc tối đa 120 ký tự.');
+      form.elements.milestoneText.focus();
+      return;
+    }
+    var due = form.elements.milestoneDue.value || null;
+    if (due && !core.isValidDay(due)) {
+      announce('Hạn cột mốc không hợp lệ.');
+      form.elements.milestoneDue.focus();
+      return;
+    }
+    if (!Array.isArray(goal.milestones)) goal.milestones = [];
+    goal.milestones.push({ id: makeId(), text: text, dueDay: due, done: false });
+    markEdited();
+    renderGoals();
+    announce('Đã thêm cột mốc cho mục tiêu: ' + goal.title + '.');
+  }
+
+  function handleGoalListChange(e) {
+    var check = e.target && e.target.closest ? e.target.closest('input[data-milestone-goal]') : null;
+    if (!check) return;
+    var goal = null;
+    (state.goals || []).forEach(function (g) { if (g.id === check.dataset.milestoneGoal) goal = g; });
+    if (!goal) return;
+    (goal.milestones || []).forEach(function (ms) {
+      if (ms.id === check.dataset.milestoneId) ms.done = check.checked;
+    });
+    markEdited();
+    renderGoals();
+  }
+
+  /* ---------- Ngày đang chọn ---------- */
+
+  function selectDay(day) {
+    if (!core.isValidDay(day)) return;
+    if (journalDirty) saveJournal(false);
+    selectedDay = day;
+    monthCursor = day;
+    ui.selectedDay.value = day;
+    renderHabits();
+    renderHeatmap();
+    renderJournal();
+    renderSummary();
+  }
+
+  /* ---------- Gắn sự kiện & khởi tạo ---------- */
+
+  function cacheUI() {
+    ui = {
+      storageWarning: byId('storage-warning'),
+      selectedDay: byId('selected-day'),
+      selectedDayLabel: byId('selected-day-label'),
+      routineMorning: byId('routine-morning'),
+      routineEvening: byId('routine-evening'),
+      routineAny: byId('routine-any'),
+      habitEmpty: byId('habit-empty'),
+      pausedList: byId('paused-list'),
+      pausedEmpty: byId('paused-empty'),
+      habitForm: byId('habit-form'),
+      habitName: byId('habit-name'),
+      habitGroup: byId('habit-group'),
+      habitKind: byId('habit-kind'),
+      habitCountRow: byId('habit-count-row'),
+      habitUnit: byId('habit-unit'),
+      habitTarget: byId('habit-target'),
+      habitDays: byId('habit-days'),
+      habitWeekly: byId('habit-weekly'),
+      habitError: byId('habit-error'),
+      heatmapGrid: byId('heatmap-grid'),
+      heatmapLabel: byId('heatmap-label'),
+      heatmapPrev: byId('heatmap-prev'),
+      heatmapNext: byId('heatmap-next'),
+      eyeWork: byId('eye-work'),
+      eyeRest: byId('eye-rest'),
+      eyeDisplay: byId('eye-display'),
+      eyePhase: byId('eye-phase'),
+      eyeCycles: byId('eye-cycles'),
+      btnEyeToggle: byId('btn-eye-toggle'),
+      btnEyeReset: byId('btn-eye-reset'),
+      eyeError: byId('eye-error'),
+      moodRow: byId('mood-row'),
+      journalAnswers: byId('journal-answers'),
+      btnJournalSave: byId('btn-journal-save'),
+      journalStatus: byId('journal-status'),
+      summaryLabel: byId('summary-label'),
+      summaryTotal: byId('summary-total'),
+      summaryStudy: byId('summary-study'),
+      summaryList: byId('summary-list'),
+      btnGeneratePlan: byId('btn-generate-plan'),
+      planStatus: byId('plan-status'),
+      nextPlanList: byId('next-plan-list'),
+      nextPlanEmpty: byByIdSafe('next-plan-empty'),
+      goalForm: byId('goal-form'),
+      goalTitle: byId('goal-title'),
+      goalDeadline: byId('goal-deadline'),
+      goalError: byId('goal-error'),
+      goalList: byId('goal-list'),
+      goalEmpty: byId('goal-empty'),
+      srStatus: byId('sr-status')
+    };
+    function byByIdSafe(id) { return document.getElementById(id); }
+  }
+
+  function buildWeekdayChecks() {
+    ui.habitDays.textContent = '';
+    core.WEEKDAY_LABELS.forEach(function (label, idx) {
+      var wrap = el('label', '');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = String(idx + 1);
+      wrap.appendChild(cb);
+      wrap.appendChild(document.createTextNode(' ' + label));
+      ui.habitDays.appendChild(wrap);
+    });
+  }
+
+  function wireEvents() {
+    ui.habitForm.addEventListener('submit', handleAddHabit);
+    ui.habitKind.addEventListener('change', function () {
+      ui.habitCountRow.hidden = ui.habitKind.value !== 'count';
+    });
+    ui.selectedDay.addEventListener('change', function () {
+      if (core.isValidDay(ui.selectedDay.value)) selectDay(ui.selectedDay.value);
+    });
+    ui.heatmapPrev.addEventListener('click', function () {
+      monthCursor = shiftMonth(monthCursor || selectedDay, -1);
+      renderHeatmap();
+    });
+    ui.heatmapNext.addEventListener('click', function () {
+      monthCursor = shiftMonth(monthCursor || selectedDay, 1);
+      renderHeatmap();
+    });
+    ui.btnEyeToggle.addEventListener('click', toggleEye);
+    ui.btnEyeReset.addEventListener('click', resetEye);
+    ui.btnJournalSave.addEventListener('click', function () { saveJournal(true); });
+    ui.btnGeneratePlan.addEventListener('click', handleGeneratePlan);
+    ui.goalForm.addEventListener('submit', handleGoalSubmit);
+    ui.goalList.addEventListener('submit', handleGoalListSubmit);
+    ui.goalList.addEventListener('change', handleGoalListChange);
+  }
+
+  function init() {
+    cacheUI();
+    state = loadInitialState();
+    buildWeekdayChecks();
+    selectedDay = today();
+    monthCursor = selectedDay;
+    ui.selectedDay.value = selectedDay;
+    if (state.eye) {
+      ui.eyeWork.value = String(state.eye.workMin || 20);
+      ui.eyeRest.value = String(state.eye.restSec || 20);
+    }
+    wireEvents();
+    renderHabits();
+    renderHeatmap();
+    renderJournal();
+    renderSummary();
+    renderPlan();
+    renderGoals();
+    renderEye();
+    var hashHabit = /^#habit-(.+)$/.exec(window.location.hash || '');
+    if (hashHabit && !byId('habit-' + hashHabit[1])) {
+      announce('Không tìm thấy thói quen này (có thể đã bị xóa).');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

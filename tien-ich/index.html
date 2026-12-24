@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Hộp Tiện Ích — Máy tính, hẹn giờ, văn bản chạy cục bộ</title>
+  <meta name="description" content="12 công cụ chạy cục bộ: máy tính biểu thức, đổi đơn vị và múi giờ, bấm giờ, đếm ngược, văn bản, JSON, ảnh và chia nhóm.">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="../suite.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"><meta name="theme-color" content="#142f49"></head>
+<body>
+<nav class="suite" aria-label="Các ứng dụng">
+  <a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html">Nhịp Học</a><a href="../the-nho/index.html">Thẻ Nhớ</a><a href="../gpa-la-ban/index.html">GPA La Bàn</a><a href="../so-thu-chi/index.html">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html">Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="index.html" aria-current="page">Hộp Tiện Ích</a>
+</nav>
+<a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <div class="brand__text">
+      <h1 class="brand__name">Hộp Tiện Ích</h1>
+      <p class="brand__tagline">Mười hai công cụ nhỏ chạy ngay trên trình duyệt — không gửi dữ liệu đi đâu.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <nav class="tool-nav" id="tool-nav" aria-label="Danh sách công cụ"></nav>
+
+  <section class="card tool-panel" id="panel-may-tinh" data-tool="may-tinh" hidden>
+    <h2 class="section-title">Máy tính biểu thức</h2>
+    <p class="card__lead">Hỗ trợ ngoặc, + − × ÷, phần trăm và dấu phẩy thập phân. Không dùng eval.</p>
+    <div class="field">
+      <label for="calc-expr">Biểu thức</label>
+      <input type="text" id="calc-expr" placeholder="VD: (1,5 + 2) * 3 / (4 - 1)" autocomplete="off">
+    </div>
+    <div class="form-actions"><button type="button" class="btn btn--primary" id="btn-calc-run">Tính</button></div>
+    <p class="tool-result" id="calc-result" aria-live="polite"></p>
+  </section>
+
+  <section class="card tool-panel" id="panel-doi-don-vi" data-tool="doi-don-vi" hidden>
+    <h2 class="section-title">Đổi đơn vị</h2>
+    <p class="card__lead">Độ dài, khối lượng và nhiệt độ. Nhiệt độ đổi bằng công thức riêng.</p>
+    <div class="form-row">
+      <div class="field">
+        <label for="unit-category">Loại</label>
+        <select id="unit-category">
+          <option value="length">Độ dài</option>
+          <option value="mass">Khối lượng</option>
+          <option value="temperature">Nhiệt độ</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="unit-value">Giá trị</label>
+        <input type="number" id="unit-value" step="any" value="1">
+      </div>
+      <div class="field">
+        <label for="unit-from">Từ đơn vị</label>
+        <select id="unit-from"></select>
+      </div>
+      <div class="field">
+        <label for="unit-to">Sang đơn vị</label>
+        <select id="unit-to"></select>
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-unit-convert">Đổi</button>
+    </div>
+    <p class="tool-result" id="unit-result" aria-live="polite"></p>
+  </section>
+
+  <section class="card tool-panel" id="panel-khoang-cach-ngay" data-tool="khoang-cach-ngay" hidden>
+    <h2 class="section-title">Khoảng cách hai ngày</h2>
+    <div class="form-row">
+      <div class="field">
+        <label for="days-from">Từ ngày</label>
+        <input type="date" id="days-from">
+      </div>
+      <div class="field">
+        <label for="days-to">Đến ngày</label>
+        <input type="date" id="days-to">
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-days-calc">Tính khoảng cách</button>
+    </div>
+    <p class="tool-result" id="days-result" aria-live="polite"></p>
+  </section>
+
+  <section class="card tool-panel" id="panel-doi-mui-gio" data-tool="doi-mui-gio" hidden>
+    <h2 class="section-title">Đổi giờ giữa múi giờ</h2>
+    <p class="card__lead">Tự xử lý giờ tiết kiệm ánh sáng (DST) theo từng ngày cụ thể.</p>
+    <div class="form-row">
+      <div class="field field--grow">
+        <label for="tz-input">Giờ tại múi giờ nguồn</label>
+        <input type="datetime-local" id="tz-input">
+      </div>
+      <div class="field">
+        <label for="tz-from">Từ múi giờ</label>
+        <select id="tz-from"></select>
+      </div>
+      <div class="field">
+        <label for="tz-to">Sang múi giờ</label>
+        <select id="tz-to"></select>
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-tz-convert">Đổi giờ</button>
+    </div>
+    <p class="tool-result" id="tz-result" aria-live="polite"></p>
+  </section>
+
+  <section class="card tool-panel" id="panel-stopwatch" data-tool="stopwatch" hidden>
+    <h2 class="section-title">Bấm giờ nhiều vòng</h2>
+    <div class="timer-display" id="sw-display">00:00.00</div>
+    <div class="form-actions">
+      <button type="button" class="btn btn--primary" id="btn-sw-toggle">Bắt đầu</button>
+      <button type="button" class="btn btn--small" id="btn-sw-lap">Ghi vòng</button>
+      <button type="button" class="btn btn--ghost" id="btn-sw-reset">Đặt lại</button>
+    </div>
+    <ul class="mini-list" id="sw-laps"></ul>
+    <p class="list-empty" id="sw-empty">Chưa có vòng nào. Ghi vòng để xem thời gian từng vòng.</p>
+  </section>
+
+  <section class="card tool-panel" id="panel-countdown" data-tool="countdown" hidden>
+    <h2 class="section-title">Đếm ngược song song</h2>
+    <p class="card__lead">Nhiều bộ đếm chạy cùng lúc và được khôi phục sau khi tải lại trang.</p>
+    <div class="form-row">
+      <div class="field field--grow">
+        <label for="cd-label">Tên bộ đếm</label>
+        <input type="text" id="cd-label" maxlength="60" placeholder="VD: Nộp bài" autocomplete="off" aria-describedby="cd-error">
+      </div>
+      <div class="field">
+        <label for="cd-when">Đến thời điểm</label>
+        <input type="datetime-local" id="cd-when" aria-describedby="cd-error">
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-cd-add">Thêm bộ đếm</button>
+    </div>
+    <p class="form-error" id="cd-error" role="alert"></p>
+    <ul class="mini-list" id="cd-list"></ul>
+    <p class="list-empty" id="cd-empty">Chưa có bộ đếm ngược nào.</p>
+  </section>
+
+  <section class="card tool-panel" id="panel-dem-tu" data-tool="dem-tu" hidden>
+    <h2 class="section-title">Đếm từ, ký tự và thời gian đọc</h2>
+    <div class="field">
+      <label for="wc-text">Văn bản</label>
+      <textarea id="wc-text" rows="10" placeholder="Dán văn bản vào đây…"></textarea>
+    </div>
+    <p class="tool-result" id="wc-result" aria-live="polite">Chưa có chữ nào.</p>
+  </section>
+
+  <section class="card tool-panel" id="panel-lam-sach-van-ban" data-tool="lam-sach-van-ban" hidden>
+    <h2 class="section-title">Làm sạch văn bản</h2>
+    <div class="field">
+      <label for="clean-text">Văn bản gốc</label>
+      <textarea id="clean-text" rows="8" placeholder="Dán văn bản cần làm sạch…"></textarea>
+    </div>
+    <div class="option-row">
+      <label class="check-label"><input type="checkbox" id="clean-trim" checked> Cắt khoảng trắng đầu/cuối mỗi dòng</label>
+      <label class="check-label"><input type="checkbox" id="clean-collapse"> Gom nhiều khoảng trắng thành một</label>
+      <label class="check-label"><input type="checkbox" id="clean-empty"> Bỏ dòng trống</label>
+      <label class="check-label"><input type="checkbox" id="clean-dedupe"> Bỏ dòng trùng lặp</label>
+      <label class="check-label"><input type="checkbox" id="clean-dedupe-fold"> Trùng không phân biệt dấu/hoa thường</label>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn--primary" id="btn-clean-apply">Làm sạch</button>
+      <button type="button" class="btn btn--ghost" id="btn-clean-copy">Sao chép kết quả</button>
+    </div>
+    <div class="field">
+      <label for="clean-output">Kết quả</label>
+      <textarea id="clean-output" rows="8" readonly></textarea>
+    </div>
+    <p class="tool-result" id="clean-status" aria-live="polite"></p>
+  </section>
+
+  <section class="card tool-panel" id="panel-so-sanh-dong" data-tool="so-sanh-dong" hidden>
+    <h2 class="section-title">So sánh hai đoạn văn theo dòng</h2>
+    <div class="diff-grid">
+      <div class="field">
+        <label for="diff-before">Bản gốc</label>
+        <textarea id="diff-before" rows="9"></textarea>
+      </div>
+      <div class="field">
+        <label for="diff-after">Bản mới</label>
+        <textarea id="diff-after" rows="9"></textarea>
+      </div>
+    </div>
+    <button type="button" class="btn btn--primary" id="btn-diff">So sánh</button>
+    <p class="form-error" id="diff-error" role="alert"></p>
+    <div class="diff-result" id="diff-result" aria-live="polite"></div>
+  </section>
+
+  <section class="card tool-panel" id="panel-json" data-tool="json" hidden>
+    <h2 class="section-title">Định dạng và kiểm tra JSON</h2>
+    <div class="field">
+      <label for="json-text">JSON đầu vào</label>
+      <textarea id="json-text" rows="9" placeholder='{"b":1,"a":2}'></textarea>
+    </div>
+    <div class="option-row">
+      <label class="check-label">Thụt dòng
+        <select id="json-indent"><option value="2">2 dấu cách</option><option value="4">4 dấu cách</option></select>
+      </label>
+      <label class="check-label"><input type="checkbox" id="json-sort"> Sắp xếp khóa A–Z</label>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn--primary" id="btn-json-format">Định dạng / Kiểm tra</button>
+      <button type="button" class="btn btn--ghost" id="btn-json-copy">Sao chép kết quả</button>
+    </div>
+    <p class="tool-result" id="json-status" aria-live="polite"></p>
+    <div class="field">
+      <label for="json-output">Kết quả</label>
+      <textarea id="json-output" rows="9" readonly></textarea>
+    </div>
+  </section>
+
+  <section class="card tool-panel" id="panel-anh" data-tool="anh" hidden>
+    <h2 class="section-title">Nén và đổi kích thước ảnh cục bộ</h2>
+    <p class="card__lead">Ảnh chỉ xử lý trong trình duyệt của bạn, không tải lên mạng. Tệp tạm sẽ được thu hồi sau khi đổi ảnh mới.</p>
+    <div class="form-row">
+      <div class="field field--grow">
+        <label for="img-file">Chọn ảnh</label>
+        <input type="file" id="img-file" accept="image/*">
+      </div>
+      <div class="field">
+        <label for="img-maxw">Rộng tối đa (px)</label>
+        <input type="number" id="img-maxw" min="1" step="1" value="1280">
+      </div>
+      <div class="field">
+        <label for="img-maxh">Cao tối đa (px)</label>
+        <input type="number" id="img-maxh" min="1" step="1" value="1280">
+      </div>
+      <div class="field">
+        <label for="img-quality">Chất lượng JPEG/WebP (%)</label>
+        <input type="number" id="img-quality" min="5" max="100" step="5" value="82">
+      </div>
+      <div class="field">
+        <label for="img-format">Định dạng ra</label>
+        <select id="img-format">
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WebP</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-img-process" disabled>Xử lý ảnh</button>
+    </div>
+    <p class="tool-result" id="img-status" aria-live="polite"></p>
+    <p class="list-summary" id="img-info"></p>
+    <img class="img-preview" id="img-preview" alt="Xem trước ảnh sau khi xử lý" hidden>
+    <div class="form-actions">
+      <a class="btn btn--primary" id="img-download" href="#" download="anh-da-xu-ly" hidden>Tải ảnh đã xử lý</a>
+    </div>
+  </section>
+
+  <section class="card tool-panel" id="panel-chia-nhom" data-tool="chia-nhom" hidden>
+    <h2 class="section-title">Chia nhóm ngẫu nhiên cân bằng</h2>
+    <div class="field">
+      <label for="group-names">Danh sách tên (mỗi tên một dòng, hoặc cách bằng dấu phẩy)</label>
+      <textarea id="group-names" rows="7" placeholder="An&#10;Bình&#10;Chi"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="group-count">Số nhóm</label>
+        <input type="number" id="group-count" min="1" step="1" value="3">
+      </div>
+      <div class="field field--grow">
+        <label for="group-seed">Hạt giống ngẫu nhiên (tùy chọn, để trống = ngẫu nhiên)</label>
+        <input type="text" id="group-seed" placeholder="VD: 42" autocomplete="off">
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-group-split">Chia nhóm</button>
+    </div>
+    <p class="form-error" id="group-error" role="alert"></p>
+    <div class="group-result" id="group-result"></div>
+  </section>
+</main>
+
+<footer class="wrap footer">
+  <p>Hộp Tiện Ích · Mọi xử lý đều chạy cục bộ trên trình duyệt này.</p>
+</footer>
+
+<p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+<noscript><p class="wrap noscript">Hộp Tiện Ích cần JavaScript để chạy các công cụ cục bộ.</p></noscript>
+
+<script src="assets/js/core.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../register-sw.js"></script></body>
+</html>

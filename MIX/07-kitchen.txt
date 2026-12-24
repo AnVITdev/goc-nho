@@ -1,0 +1,22 @@
+ĐỢT 07 — Bếp và mua sắm
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Tận dụng ThucDonCore.aggregateShopping và scaleAmount, đối chiếu hành vi cũ trước khi thêm. Không tự quy đổi thể tích thành khối lượng.
+
+07.1 Kho nguyên liệu trong nhà
+07.2 Theo dõi hạn dùng theo lô
+07.3 Gợi ý món từ nguyên liệu sẵn có
+07.4 Trừ tồn kho khỏi danh sách cần mua
+07.5 Chuẩn hóa đơn vị tương thích
+07.6 Thực đơn mẫu áp dụng cho nhiều tuần
+07.7 Bộ lọc món theo thời gian nấu và nguyên liệu loại trừ
+07.8 Lưu giá mua gần nhất theo đơn vị
+07.9 Dự toán chi phí thực đơn
+07.10 Nhóm đồ cần mua theo khu vực cửa hàng
+07.11 Chốt mua để nhập kho và tạo bản nháp chi tiêu
+07.12 Đánh dấu đã nấu để trừ tồn có hoàn tác
+
+Kịch bản nghiệm thu bắt buộc
+Lập tuần có hai món cùng nguyên liệu, 1 kg và 200 g, tồn 300 g thì cần 900 g. Chốt mua hai lần không ghi trùng. Hủy bản nháp không ghi tiền. Kiểm tra thiếu hàng và hoàn tác.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

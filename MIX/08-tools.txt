@@ -1,0 +1,22 @@
+ĐỢT 08 — Hộp tiện ích
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Tạo bộ công cụ chạy cục bộ, đăng ký từng công cụ vào kho và bảng lệnh. Dùng module tải khi mở, giao diện nhập, sao chép, đặt lại thống nhất. Không gửi tệp ra mạng.
+
+08.1 Máy tính biểu thức có ngoặc không dùng eval
+08.2 Đổi đơn vị độ dài khối lượng nhiệt độ
+08.3 Tính khoảng cách hai ngày
+08.4 Đổi giờ giữa múi giờ
+08.5 Bấm giờ nhiều vòng
+08.6 Nhiều bộ đếm ngược song song
+08.7 Đếm từ ký tự và thời gian đọc
+08.8 Làm sạch khoảng trắng và dòng trùng
+08.9 So sánh hai đoạn văn theo dòng
+08.10 Định dạng và kiểm tra JSON
+08.11 Nén và đổi kích thước ảnh cục bộ
+08.12 Tạo bảng chia nhóm ngẫu nhiên cân bằng
+
+Kịch bản nghiệm thu bắt buộc
+Mỗi tiện ích có ít nhất một ca đúng và một ca biên. Thử chia 0, năm nhuận, DST, emoji, JSON lỗi, ảnh hỏng, chia 11 người thành 3 nhóm. Kiểm tra tải lười và thu hồi object URL.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

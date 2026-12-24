@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Ghi chú — Sổ ghi chú theo môn và ôn bằng thẻ</title>
+  <meta name="description" content="Ghi chú theo môn với Markdown an toàn, liên kết hai chiều, tạo thẻ ôn vào Thẻ Nhớ.">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="../suite.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"><meta name="theme-color" content="#142f49"></head>
+<body>
+<nav class="suite" aria-label="Các ứng dụng">
+  <a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html">Nhịp Học</a><a href="../the-nho/index.html">Thẻ Nhớ</a><a href="../gpa-la-ban/index.html">GPA La Bàn</a><a href="../so-thu-chi/index.html">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html">Thực Đơn Tuần</a><a href="index.html" aria-current="page">Ghi chú</a>
+<a href="../thoi-quen/index.html">Thói Quen</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a></nav>
+<a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <div class="brand">
+      <div class="brand__text">
+        <h1 class="brand__name">Ghi chú</h1>
+        <p class="brand__tagline">Sổ ghi chú theo môn, biến thành thẻ để ôn.</p>
+      </div>
+    </div>
+    <p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p>
+  </div>
+</header>
+
+<main class="wrap layout" id="main">
+  <aside class="col col--list card sheet" aria-labelledby="list-title">
+    <h2 class="section-title" id="list-title">Sổ ghi chú</h2>
+    <div class="field">
+      <label for="note-search">Tìm toàn văn (không dấu cũng được)</label>
+      <input type="search" id="note-search" placeholder="VD: nguyen ham" autocomplete="off">
+    </div>
+    <div class="filter-row">
+      <div class="field">
+        <label for="filter-subject">Môn</label>
+        <select id="filter-subject"><option value="">Tất cả môn</option></select>
+      </div>
+      <div class="field">
+        <label for="filter-tag">Nhãn</label>
+        <select id="filter-tag"><option value="">Mọi nhãn</option></select>
+      </div>
+    </div>
+    <div class="saved-filter-row">
+      <div class="field">
+        <label for="saved-filter-select">Bộ lọc đã lưu</label>
+        <select id="saved-filter-select"><option value="">Chọn bộ lọc…</option></select>
+      </div>
+      <div class="field">
+        <label for="filter-name">Tên bộ lọc mới</label>
+        <input type="text" id="filter-name" maxlength="60" placeholder="VD: Toán cần ôn" autocomplete="off">
+      </div>
+      <button type="button" class="btn btn--small" id="btn-save-filter">Lưu bộ lọc hiện tại</button>
+      <p class="form-error" id="filter-error" role="alert"></p>
+    </div>
+    <ul class="note-list" id="note-list" aria-label="Danh sách ghi chú"></ul>
+    <p class="list-empty" id="note-empty">Chưa có ghi chú nào khớp bộ lọc. Viết ghi chú đầu tiên ở khung bên phải.</p>
+    <button type="button" class="btn btn--primary" id="btn-new-note">Viết ghi chú mới</button>
+  </aside>
+
+  <div class="col col--editor">
+    <section class="card sheet" aria-labelledby="editor-title">
+      <h2 class="section-title" id="editor-title">Soạn ghi chú</h2>
+      <div class="draft-banner" id="draft-banner" hidden>
+        <span>Bản nháp chưa lưu từ lần soạn trước đang chờ.</span>
+        <button type="button" class="btn btn--small btn--primary" id="btn-draft-restore">Khôi phục bản nháp</button>
+        <button type="button" class="btn btn--small btn--ghost" id="btn-draft-discard">Bỏ bản nháp</button>
+      </div>
+
+      <div class="field">
+        <label for="note-title">Tiêu đề</label>
+        <input type="text" id="note-title" maxlength="120" placeholder="VD: Nguyên hàm cơ bản" autocomplete="off">
+      </div>
+      <div class="editor-meta-row">
+        <div class="field">
+          <label for="note-subject">Môn</label>
+          <input type="text" id="note-subject" list="subject-options" maxlength="40" placeholder="VD: Toán" autocomplete="off">
+          <datalist id="subject-options"></datalist>
+        </div>
+        <div class="field field--grow">
+          <label for="note-tags">Nhãn (cách nhau bằng dấu phẩy)</label>
+          <input type="text" id="note-tags" placeholder="ôn thi, khó" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="editor-tabs" role="tablist" aria-label="Chế độ soạn thảo">
+        <button type="button" class="btn btn--small editor-tab is-active" id="tab-edit" role="tab" aria-selected="true">Soạn</button>
+        <button type="button" class="btn btn--ghost btn--small editor-tab" id="tab-preview" role="tab" aria-selected="false">Xem trước</button>
+      </div>
+      <div class="field" id="panel-edit">
+        <label for="note-body">Nội dung Markdown</label>
+        <textarea id="note-body" rows="14" placeholder="Viết ghi chú… Dùng **đậm**, [liên kết](https://…), hoặc [[mã-ghi-chú]] để liên kết nội dung với nhau."></textarea>
+      </div>
+      <div class="md-preview" id="note-preview" hidden aria-label="Xem trước ghi chú"></div>
+
+      <p class="autosave-status" id="autosave-status" aria-live="polite"></p>
+      <p class="form-error" id="note-error" role="alert"></p>
+      <div class="editor-actions">
+        <button type="button" class="btn btn--primary" id="btn-save-note">Lưu ghi chú</button>
+        <button type="button" class="btn btn--ghost" id="btn-delete-note">Xóa ghi chú</button>
+      </div>
+
+      <div class="note-links-grid">
+        <div>
+          <h3 class="panel-title">Liên kết trong ghi chú này</h3>
+          <ul class="mini-list" id="note-links"></ul>
+        </div>
+        <div>
+          <h3 class="panel-title">Ghi chú khác trỏ tới đây</h3>
+          <ul class="mini-list" id="note-backlinks"></ul>
+        </div>
+      </div>
+
+      <h3 class="panel-title">Lịch sử phiên bản</h3>
+      <ul class="mini-list" id="version-list"></ul>
+      <p class="list-empty" id="version-empty">Ghi chú chưa có phiên bản cũ. Mỗi lần lưu nội dung mới, bản trước sẽ xuất hiện tại đây.</p>
+    </section>
+
+    <section class="card sheet" aria-labelledby="card-tools-title">
+      <h2 class="section-title" id="card-tools-title">Tạo thẻ ôn từ ghi chú</h2>
+      <div class="tool-row">
+        <div class="field field--grow">
+          <label for="quick-back">Đáp án cho thẻ từ đoạn chọn</label>
+          <input type="text" id="quick-back" placeholder="VD: ln|x| + C" autocomplete="off">
+        </div>
+        <button type="button" class="btn btn--primary btn--small" id="btn-card-from-selection">Tạo thẻ từ đoạn chọn</button>
+      </div>
+      <p class="field-hint">Chọn một đoạn văn bản trong ô soạn ở trên rồi bấm nút này. Thẻ mới vào Thẻ Nhớ và giữ liên kết về ghi chú này.</p>
+      <div class="tool-row">
+        <div class="field field--grow">
+          <label for="cloze-text">Câu điền khuyết (đặt đáp án trong {{ }})</label>
+          <input type="text" id="cloze-text" placeholder="Thủ đô của Việt Nam là {{Hà Nội}}." autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cloze-deck">Bộ thẻ</label>
+          <input type="text" id="cloze-deck" placeholder="Chung" autocomplete="off">
+        </div>
+        <button type="button" class="btn btn--small" id="btn-cloze-create">Tạo thẻ điền khuyết</button>
+      </div>
+      <p class="card-status" id="card-status" aria-live="polite"></p>
+      <h3 class="panel-title">Thẻ đã tạo từ ghi chú này</h3>
+      <ul class="mini-list" id="linked-cards"></ul>
+    </section>
+
+    <section class="card sheet" aria-labelledby="csv-title">
+      <h2 class="section-title" id="csv-title">Nhập thẻ từ CSV</h2>
+      <p class="card__lead">Cột: mặt trước, mặt sau, bộ thẻ (có thể có hàng tiêu đề). Xem trước trước khi nhập để phát hiện thẻ trùng.</p>
+      <div class="field">
+        <label for="csv-text">Dán nội dung CSV</label>
+        <textarea id="csv-text" rows="6" placeholder="Mặt trước,Mặt sau,Bộ thẻ&#10;Câu 1,Đáp án 1,Chung"></textarea>
+      </div>
+      <div class="tool-row">
+        <label class="file-label">Hoặc chọn tệp .csv <input type="file" id="csv-file" accept=".csv,text/plain"></label>
+        <button type="button" class="btn btn--small" id="btn-csv-preview">Xem trước</button>
+        <label class="check-label"><input type="checkbox" id="csv-include-dup"> Nhập cả thẻ trùng</label>
+        <button type="button" class="btn btn--primary btn--small" id="btn-csv-import" disabled>Nhập các thẻ hợp lệ</button>
+      </div>
+      <p class="card-status" id="csv-status" aria-live="polite"></p>
+      <div class="csv-preview" id="csv-preview"></div>
+    </section>
+
+    <section class="card sheet" aria-labelledby="quiz-title">
+      <h2 class="section-title" id="quiz-title">Thi thử và câu hay sai</h2>
+      <p class="card__lead">Thi thử chỉ chấm tại chỗ và ghi danh sách câu hay sai — không tự đổi lịch ôn ở Thẻ Nhớ.</p>
+      <div class="tool-row">
+        <div class="field">
+          <label for="quiz-mode">Chế độ</label>
+          <select id="quiz-mode">
+            <option value="exam">Thi thử</option>
+            <option value="reverse">Thi thử đảo câu</option>
+            <option value="mistakes">Luyện câu hay sai</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn--primary btn--small" id="btn-quiz-start">Bắt đầu</button>
+        <button type="button" class="btn btn--small" id="btn-practice-mistakes">Luyện các câu hay sai</button>
+      </div>
+      <div class="quiz-area" id="quiz-area" hidden>
+        <p class="quiz-progress" id="quiz-progress"></p>
+        <div class="quiz-question" id="quiz-question"></div>
+        <button type="button" class="btn btn--small" id="btn-quiz-reveal">Xem đáp án</button>
+        <div class="quiz-answer" id="quiz-answer" hidden></div>
+        <div class="quiz-after" id="quiz-after" hidden>
+          <button type="button" class="btn btn--primary btn--small" id="btn-quiz-correct">Đúng</button>
+          <button type="button" class="btn btn--ghost btn--small" id="btn-quiz-wrong">Sai</button>
+        </div>
+        <p class="card-status" id="quiz-score" aria-live="polite"></p>
+      </div>
+      <h3 class="panel-title">Câu hay sai cần luyện lại</h3>
+      <ul class="mini-list" id="mistake-list"></ul>
+      <p class="list-empty" id="mistake-empty">Chưa có câu hay sai nào. Làm thi thử và đánh dấu câu sai sẽ vào danh sách này.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap footer">
+  <p>Ghi chú · Dữ liệu chỉ lưu trong trình duyệt của bạn.<span id="storage-warning-footer" hidden></span></p>
+</footer>
+
+<p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+<noscript><p class="wrap noscript">Ghi chú cần JavaScript để soạn và ôn thẻ. Hãy bật JavaScript rồi tải lại trang.</p></noscript>
+
+<script src="../the-nho/assets/js/core.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="../shared-trash.js"></script>
+  <script src="assets/js/app.js"></script>
+<script src="../quick-create.js"></script>
+<script src="../register-sw.js"></script></body>
+</html>

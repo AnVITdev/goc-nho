@@ -10,8 +10,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='3' fill='%23FFFFFF' stroke='%231E3A2F' stroke-width='1.6'/%3E%3Cpath d='M11 9h10M11 14h10M11 19h6' stroke='%231E3A2F' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M20 19l4 4m0-4-4 4' stroke='%23C2541B' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-<link rel="stylesheet" href="../suite.css"></head>
-<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" aria-current="page">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a></nav>
+<link rel="stylesheet" href="../suite.css"><link rel="manifest" href="../manifest.webmanifest"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" aria-current="page">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a></nav>
   <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
 
   <header class="topbar">
@@ -143,6 +143,17 @@
             <input type="text" id="tx-note" name="txNote" placeholder="VD: Cơm trưa với bạn" autocomplete="off" aria-describedby="form-error">
           </div>
 
+          <div class="field">
+            <label for="tx-wallet">Ví</label>
+            <select id="tx-wallet" name="txWallet" aria-describedby="form-error"></select>
+          </div>
+
+          <div class="field">
+            <label for="tx-splits">Tách giao dịch cho nhiều nhóm <span class="optional">(tùy chọn, mỗi dòng: Nhóm | Số tiền)</span></label>
+            <textarea id="tx-splits" name="txSplits" rows="3" placeholder="Ăn uống | 200000&#10;Đi lại | 100000" aria-describedby="tx-splits-hint form-error"></textarea>
+            <p class="field-hint" id="tx-splits-hint">Tổng các phần tách phải đúng bằng số tiền giao dịch; hạn mức sẽ tính theo từng phần.</p>
+          </div>
+
           <p class="form-error" id="form-error" role="alert"></p>
           <div class="form-actions">
             <button type="submit" class="btn btn--primary" id="btn-submit-tx">Thêm giao dịch</button>
@@ -170,6 +181,19 @@
             <label for="filter-category">Nhóm</label>
             <select id="filter-category" name="filterCategory"></select>
           </div>
+          <div class="field">
+            <label for="filter-wallet">Ví</label>
+            <select id="filter-wallet" name="filterWallet"></select>
+          </div>
+          <div class="field">
+            <label for="filter-min">Từ số tiền</label>
+            <input type="text" id="filter-min" name="filterMin" inputmode="numeric" placeholder="VD: 100000" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="filter-max">Đến số tiền</label>
+            <input type="text" id="filter-max" name="filterMax" inputmode="numeric" placeholder="VD: 2000000" autocomplete="off">
+          </div>
+          <label class="check-label"><input type="checkbox" id="filter-all-months"> Tìm mọi tháng</label>
         </div>
         <ul class="item-list" id="tx-list" aria-label="Danh sách giao dịch trong tháng"></ul>
         <div class="list-empty" id="list-empty" hidden>
@@ -177,6 +201,166 @@
           <button type="button" class="btn btn--small btn--ink" id="btn-clear-filter">Xóa bộ lọc</button>
         </div>
         <p class="list-summary" id="list-summary"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="wallet-title">
+        <h2 class="section-title" id="wallet-title">Ví và chuyển tiền</h2>
+        <ul class="item-list" id="wallet-list" aria-label="Danh sách ví"></ul>
+        <p class="list-summary" id="wallet-total"></p>
+        <form class="budget-form" id="wallet-form" novalidate>
+          <div class="field field--grow">
+            <label for="wallet-name">Tên ví mới</label>
+            <input type="text" id="wallet-name" maxlength="40" placeholder="VD: Ngân hàng" autocomplete="off" aria-describedby="wallet-error">
+          </div>
+          <div class="field">
+            <label for="wallet-initial">Số dư ban đầu (đồng)</label>
+            <input type="text" id="wallet-initial" inputmode="numeric" placeholder="0" autocomplete="off" aria-describedby="wallet-error">
+          </div>
+          <button type="submit" class="btn btn--small" id="btn-add-wallet">Thêm ví</button>
+        </form>
+        <h3 class="panel-title">Chuyển tiền giữa các ví</h3>
+        <form class="budget-form" id="transfer-form" novalidate>
+          <div class="field">
+            <label for="transfer-from">Từ ví</label>
+            <select id="transfer-from"></select>
+          </div>
+          <div class="field">
+            <label for="transfer-to">Sang ví</label>
+            <select id="transfer-to"></select>
+          </div>
+          <div class="field">
+            <label for="transfer-amount">Số tiền (đồng)</label>
+            <input type="text" id="transfer-amount" inputmode="numeric" placeholder="500.000" autocomplete="off" aria-describedby="wallet-error">
+          </div>
+          <div class="field">
+            <label for="transfer-date">Ngày</label>
+            <input type="date" id="transfer-date" aria-describedby="wallet-error">
+          </div>
+          <div class="field field--grow">
+            <label for="transfer-note">Ghi chú</label>
+            <input type="text" id="transfer-note" maxlength="140" placeholder="VD: Gửi tiết kiệm" autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn--primary btn--small" id="btn-transfer">Chuyển tiền</button>
+        </form>
+        <p class="form-error" id="wallet-error" role="alert"></p>
+        <p class="field-hint">Chuyển tiền nội bộ không tính là thu hay chi trong tổng quan tháng.</p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="recurring-title">
+        <h2 class="section-title" id="recurring-title">Khoản định kỳ và hóa đơn</h2>
+        <form class="budget-form" id="recurring-form" novalidate>
+          <div class="field field--grow">
+            <label for="rec-name">Tên khoản</label>
+            <input type="text" id="rec-name" maxlength="60" placeholder="VD: Tiền điện" autocomplete="off" aria-describedby="recurring-error">
+          </div>
+          <div class="field">
+            <label for="rec-type">Loại</label>
+            <select id="rec-type"><option value="expense">Chi ra</option><option value="income">Thu vào</option></select>
+          </div>
+          <div class="field">
+            <label for="rec-amount">Số tiền (đồng)</label>
+            <input type="text" id="rec-amount" inputmode="numeric" placeholder="450.000" autocomplete="off" aria-describedby="recurring-error">
+          </div>
+          <div class="field">
+            <label for="rec-category">Nhóm</label>
+            <input type="text" id="rec-category" maxlength="30" placeholder="Điện nước" autocomplete="off" aria-describedby="recurring-error">
+          </div>
+          <div class="field">
+            <label for="rec-day">Ngày trong tháng (1–28)</label>
+            <input type="number" id="rec-day" min="1" max="28" step="1" value="10" aria-describedby="recurring-error">
+          </div>
+          <div class="field">
+            <label for="rec-wallet">Ví</label>
+            <select id="rec-wallet"></select>
+          </div>
+          <button type="submit" class="btn btn--small" id="btn-add-recurring">Thêm khoản định kỳ</button>
+        </form>
+        <p class="form-error" id="recurring-error" role="alert"></p>
+        <ul class="item-list" id="recurring-list" aria-label="Khoản định kỳ"></ul>
+        <h3 class="panel-title">Hóa đơn sắp đến hạn</h3>
+        <ul class="item-list" id="bill-list" aria-label="Hóa đơn sắp đến hạn"></ul>
+        <p class="list-empty" id="bill-empty">Không có hóa đơn nào chờ xác nhận hoặc sắp đến hạn trong 14 ngày tới.</p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="savings-title">
+        <h2 class="section-title" id="savings-title">Mục tiêu tiết kiệm</h2>
+        <form class="budget-form" id="savings-form" novalidate>
+          <div class="field field--grow">
+            <label for="savings-name">Tên mục tiêu</label>
+            <input type="text" id="savings-name" maxlength="60" placeholder="VD: Quỹ dự phòng" autocomplete="off" aria-describedby="savings-error">
+          </div>
+          <div class="field">
+            <label for="savings-target">Số tiền mục tiêu (đồng)</label>
+            <input type="text" id="savings-target" inputmode="numeric" placeholder="10.000.000" autocomplete="off" aria-describedby="savings-error">
+          </div>
+          <div class="field">
+            <label for="savings-deadline">Hạn chót (tùy chọn)</label>
+            <input type="date" id="savings-deadline">
+          </div>
+          <button type="submit" class="btn btn--small" id="btn-add-savings">Thêm mục tiêu</button>
+        </form>
+        <p class="form-error" id="savings-error" role="alert"></p>
+        <ul class="item-list" id="savings-list"></ul>
+        <p class="list-empty" id="savings-empty">Chưa có mục tiêu tiết kiệm nào.</p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="group-title">
+        <h2 class="section-title" id="group-title">Chia chi phí nhóm</h2>
+        <form class="budget-form" id="group-form" novalidate>
+          <div class="field field--grow">
+            <label for="group-title-input">Khoản chia</label>
+            <input type="text" id="group-title-input" maxlength="80" placeholder="VD: Ăn tối" autocomplete="off" aria-describedby="group-error">
+          </div>
+          <div class="field">
+            <label for="group-total">Tổng tiền (đồng)</label>
+            <input type="text" id="group-total" inputmode="numeric" placeholder="300.000" autocomplete="off" aria-describedby="group-error">
+          </div>
+          <div class="field">
+            <label for="group-date">Ngày</label>
+            <input type="date" id="group-date" aria-describedby="group-error">
+          </div>
+          <div class="field field--grow">
+            <label for="group-participants">Người tham gia (cách nhau bằng dấu phẩy)</label>
+            <input type="text" id="group-participants" placeholder="An, Bình, Chi" autocomplete="off" aria-describedby="group-error">
+          </div>
+          <div class="field">
+            <label for="group-paidby">Ai đã trả?</label>
+            <input type="text" id="group-paidby" placeholder="Tên trong danh sách trên" autocomplete="off" aria-describedby="group-error">
+          </div>
+          <button type="submit" class="btn btn--small" id="btn-add-group">Thêm khoản chia</button>
+        </form>
+        <p class="form-error" id="group-error" role="alert"></p>
+        <ul class="item-list" id="group-list"></ul>
+        <h3 class="panel-title">Cân bằng theo người</h3>
+        <ul class="item-list" id="group-balances"></ul>
+      </section>
+
+      <section class="card sheet" aria-labelledby="cashflow-title">
+        <h2 class="section-title" id="cashflow-title">Dòng tiền 6 tháng gần nhất</h2>
+        <div id="cashflow-list"></div>
+      </section>
+
+      <section class="card sheet" aria-labelledby="import-title">
+        <h2 class="section-title" id="import-title">Nhập giao dịch từ CSV</h2>
+        <p class="card__lead">Cột: Ngày, Loại, Nhóm, Số tiền, Ghi chú, Ví (có hoặc không có hàng tiêu đề). Xem trước để soát trùng trước khi nhập.</p>
+        <div class="field">
+          <label for="csv-text">Dán nội dung CSV</label>
+          <textarea id="csv-text" rows="6" placeholder="Ngày,Loại,Nhóm,Số tiền,Ghi chú&#10;01/12/2026,Chi ra,Ăn uống,150000,ăn trưa"></textarea>
+        </div>
+        <div class="form-actions">
+          <label class="file-label">Hoặc chọn tệp .csv <input type="file" id="csv-file" accept=".csv,text/plain"></label>
+          <button type="button" class="btn btn--small" id="btn-csv-preview">Xem trước</button>
+          <label class="check-label"><input type="checkbox" id="csv-include-dup"> Nhập cả dòng trùng</label>
+          <button type="button" class="btn btn--primary btn--small" id="btn-csv-import" disabled>Nhập các dòng hợp lệ</button>
+        </div>
+        <p class="form-error" id="csv-status" role="status"></p>
+        <div class="csv-preview" id="csv-preview"></div>
+      </section>
+
+      <section class="card sheet" aria-labelledby="trash-title">
+        <h2 class="section-title" id="trash-title">Thùng rác giao dịch</h2>
+        <p class="list-summary" id="trash-text">Chưa có giao dịch nào bị xóa trong phiên này.</p>
+        <button type="button" class="btn btn--small" id="btn-undo-delete" disabled>Hoàn tác xóa giao dịch cuối</button>
       </section>
     </div>
   </main>
@@ -201,6 +385,8 @@
   </noscript>
 
   <script src="assets/js/core.js"></script>
+  <script src="../shared-trash.js"></script>
   <script src="assets/js/app.js"></script>
-</body>
+<script src="../quick-create.js"></script>
+<script src="../register-sw.js"></script></body>
 </html>

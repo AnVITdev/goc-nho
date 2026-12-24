@@ -1,0 +1,1685 @@
+/*
+ * Góc nhỏ — home.js
+ * Giao diện trang chủ: widget tổng hợp 5 ứng dụng, kho ứng dụng, ghim,
+ * lịch sử vừa mở, bảng lệnh Ctrl/Cmd+K, điều hướng, chủ đề/bố cục,
+ * chế độ riêng tư. Chỉ đọc dữ liệu của 5 app qua GocNhoDashboard;
+ * phần ghi duy nhất là khóa tùy chọn goc-nho-home/v1 của trang chủ.
+ */
+(function () {
+  'use strict';
+
+  var dash = window.GocNhoDashboard;
+  var timeEl = document.getElementById('hub-date');
+  if (timeEl) timeEl.textContent = new Date().toLocaleDateString('vi-VN', { dateStyle: 'full' });
+  if (!dash) return;
+
+  var TOOLS = dash.TOOLS;
+  var PREFS_KEY = dash.HOME_PREFS_KEY;
+  var APP_KEYS = Object.keys(dash.STORAGE_KEYS).map(function (k) { return dash.STORAGE_KEYS[k]; });
+
+  function $(id) { return document.getElementById(id); }
+  var ui = {
+    widgetGrid: $('widget-grid'),
+    widgetsEmpty: $('widgets-empty'),
+    storageWarning: $('storage-warning'),
+    appSearch: $('app-search'),
+    library: $('library'),
+    libraryEmpty: $('library-empty'),
+    recentList: $('recent-list'),
+    recentEmpty: $('recent-empty'),
+    btnClearRecent: $('btn-clear-recent'),
+    btnPrivacy: $('btn-privacy'),
+    settingPrivacy: $('setting-privacy'),
+    settingShowMoney: $('setting-showmoney'),
+    widgetVisibility: $('widget-visibility'),
+    palette: $('palette'),
+    paletteInput: $('palette-input'),
+    paletteList: $('palette-list')
+  };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function getStorage() {
+    try { return window.localStorage || null; } catch (e) { return null; }
+  }
+
+  function loadPrefs() {
+    var storage = getStorage();
+    if (!storage) return dash.normalizeHomePrefs(null);
+    try {
+      var raw = storage.getItem(PREFS_KEY);
+      return dash.normalizeHomePrefs(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      return dash.normalizeHomePrefs(null);
+    }
+  }
+
+  var prefs = loadPrefs();
+
+  function savePrefs() {
+    var storage = getStorage();
+    try {
+      if (!storage) throw new Error('no storage');
+      storage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      if (ui.storageWarning) ui.storageWarning.hidden = true;
+    } catch (e) {
+      if (ui.storageWarning) ui.storageWarning.hidden = false;
+    }
+  }
+
+  function toolById(id) {
+    for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].id === id) return TOOLS[i];
+    return null;
+  }
+
+  function fold(s) {
+    return String(s || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  }
+
+  function formatGpa(n) { return Number(n).toFixed(2).replace('.', ','); }
+
+  function formatMoney(n) {
+    var core = window.SoThuChiCore;
+    if (core && typeof core.formatVND === 'function') return core.formatVND(n);
+    try {
+      return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(n);
+    } catch (e) {
+      return String(Math.round(Number(n) || 0)) + ' ₫';
+    }
+  }
+
+  function monthLabel(yyyyMm) {
+    if (!yyyyMm || yyyyMm.length !== 7) return '';
+    return yyyyMm.slice(5, 7) + '/' + yyyyMm.slice(0, 4);
+  }
+
+  function effectiveShowMoney() { return prefs.showMoney && !prefs.privacy; }
+
+  function applyPrefsToDocument() {
+    var h = document.documentElement;
+    if (prefs.theme === 'system') delete h.dataset.theme;
+    else h.dataset.theme = prefs.theme;
+    h.dataset.layout = prefs.layout;
+    if (prefs.privacy) h.dataset.privacy = 'true';
+    else delete h.dataset.privacy;
+    if (ui.btnPrivacy) ui.btnPrivacy.setAttribute('aria-pressed', prefs.privacy ? 'true' : 'false');
+  }
+
+  function syncSettingButtons() {
+    ['system', 'light', 'dark'].forEach(function (t) {
+      var b = document.querySelector('[data-theme-choice="' + t + '"]');
+      if (b) b.setAttribute('aria-pressed', prefs.theme === t ? 'true' : 'false');
+    });
+    ['wide', 'compact'].forEach(function (t) {
+      var b = document.querySelector('[data-layout-choice="' + t + '"]');
+      if (b) b.setAttribute('aria-pressed', prefs.layout === t ? 'true' : 'false');
+    });
+    if (ui.settingPrivacy) {
+      ui.settingPrivacy.setAttribute('aria-pressed', prefs.privacy ? 'true' : 'false');
+      ui.settingPrivacy.textContent = prefs.privacy ? 'Đang bật' : 'Đang tắt';
+    }
+    if (ui.settingShowMoney) {
+      ui.settingShowMoney.setAttribute('aria-pressed', prefs.showMoney ? 'true' : 'false');
+      ui.settingShowMoney.textContent = prefs.showMoney ? 'Đang hiện' : 'Đang ẩn';
+    }
+  }
+
+  /* ---------- Widget hôm nay ---------- */
+
+  function widgetTexts(tool, r) {
+    if (prefs.privacy) return { metric: '••••••', sub: 'Đang ở chế độ riêng tư' };
+    if (!r || r.status === 'empty') return { metric: 'Chưa có dữ liệu', sub: 'Mở ứng dụng để bắt đầu.' };
+    if (r.status === 'error') return { metric: 'Chưa đọc được dữ liệu', sub: r.error || 'Dữ liệu đã lưu đang gặp lỗi.' };
+
+    if (tool.id === 'nhip-hoc') {
+      return {
+        metric: r.value + ' phút tập trung hôm nay',
+        sub: r.value > 0 ? 'Đã ghi nhận phiên tập trung hôm nay.' : 'Chưa có phiên nào hôm nay.'
+      };
+    }
+    if (tool.id === 'the-nho') {
+      return {
+        metric: r.value + ' thẻ cần ôn hôm nay',
+        sub: r.value > 0 ? 'Các thẻ đến hạn đang chờ bạn ôn.' : 'Không có thẻ nào đến hạn hôm nay.'
+      };
+    }
+    if (tool.id === 'gpa-la-ban') {
+      if (!r.hasCurrent) return { metric: 'Chưa có GPA hiện tại', sub: 'Thêm môn đã học để GPA La Bàn tính điểm.' };
+      return {
+        metric: 'GPA ' + formatGpa(r.currentGpa),
+        sub: 'Mục tiêu ' + formatGpa(r.target)
+      };
+    }
+    if (tool.id === 'so-thu-chi') {
+      if (r.masked) {
+        return {
+          metric: '••••••',
+          sub: r.transactionCount > 0
+            ? r.transactionCount + ' giao dịch tháng ' + monthLabel(r.month) + ' · số tiền đang ẩn'
+            : 'Số tiền đang ẩn trên trang chủ.'
+        };
+      }
+      return {
+        metric: formatMoney(r.balance),
+        sub: 'Tháng ' + monthLabel(r.month) + ': thu ' + formatMoney(r.income) + ' · chi ' + formatMoney(r.expense)
+      };
+    }
+    if (tool.id === 'ghi-chu') {
+      return {
+        metric: r.value + ' ghi chú',
+        sub: r.value > 0
+          ? (r.subjects > 0 ? r.subjects + ' môn đang có ghi chú.' : 'Sổ ghi chú của bạn.')
+          : 'Chưa có ghi chú nào — viết ghi chú đầu tiên.'
+      };
+    }
+    if (tool.id === 'thoi-quen') {
+      return {
+        metric: r.doneToday + '/' + r.scheduledToday + ' thói quen hôm nay',
+        sub: r.scheduledToday > 0
+          ? 'Đã đạt ' + r.doneToday + ' thói quen đặt lịch hôm nay.'
+          : 'Hôm nay không có thói quen nào đặt lịch.'
+      };
+    }
+    if (tool.id === 'tien-ich') {
+      return {
+        metric: r.value + ' bộ đếm ngược đang chạy',
+        sub: 'Máy tính, chuyển đổi, hẹn giờ và công cụ văn bản chạy cục bộ.'
+      };
+    }
+    if (tool.id === 'thuc-don-tuan') {
+      if (r.recipes === 0) return { metric: 'Chưa có món nào', sub: 'Thêm món đầu tiên vào kho công thức.' };
+      return {
+        metric: r.value + ' món lên kế hoạch tuần này',
+        sub: r.shoppingCount > 0 ? r.shoppingCount + ' nguyên liệu chưa mua' : 'Danh sách đi chợ đã mua hết.'
+      };
+    }
+    return { metric: '', sub: '' };
+  }
+
+  function visibleOrder() {
+    return prefs.widgetOrder.filter(function (id) { return prefs.hiddenWidgets.indexOf(id) === -1; });
+  }
+
+  function moveWidget(id, dir) {
+    var vis = visibleOrder();
+    var i = vis.indexOf(id);
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= vis.length) return;
+    var a = prefs.widgetOrder.indexOf(vis[i]);
+    var b = prefs.widgetOrder.indexOf(vis[j]);
+    var tmp = prefs.widgetOrder[a];
+    prefs.widgetOrder[a] = prefs.widgetOrder[b];
+    prefs.widgetOrder[b] = tmp;
+    savePrefs();
+    renderWidgets();
+  }
+
+  function reorderWidget(fromId, toId) {
+    if (fromId === toId) return;
+    var order = prefs.widgetOrder;
+    var from = order.indexOf(fromId);
+    if (from === -1 || order.indexOf(toId) === -1) return;
+    order.splice(from, 1);
+    order.splice(order.indexOf(toId), 0, fromId);
+    prefs.widgetOrder = dash.normalizeHomePrefs({ widgetOrder: order }).widgetOrder;
+    savePrefs();
+    renderWidgets();
+  }
+
+  var draggingId = null;
+
+  function renderWidgets() {
+    var summary = dash.summarizeDashboard({ storage: getStorage(), showMoney: effectiveShowMoney() });
+    var grid = ui.widgetGrid;
+    grid.textContent = '';
+    var vis = visibleOrder();
+    var visibleCount = 0;
+
+    prefs.widgetOrder.forEach(function (id) {
+      var tool = toolById(id);
+      if (!tool || prefs.hiddenWidgets.indexOf(id) !== -1) return;
+      visibleCount += 1;
+      var r = summary[tool.widget];
+      var texts = widgetTexts(tool, r);
+      var pinned = prefs.pinned.indexOf(id) !== -1;
+      var visIndex = vis.indexOf(id);
+
+      var card = el('article', 'widget');
+      card.dataset.tool = id;
+      card.style.setProperty('--accent', tool.accent || '');
+
+      var head = el('div', 'widget__head');
+      var handle = el('button', 'icon-btn widget__handle', '⋮⋮');
+      handle.type = 'button';
+      handle.draggable = true;
+      handle.title = 'Kéo để sắp xếp';
+      handle.setAttribute('aria-label', 'Kéo để đổi vị trí widget ' + tool.name);
+      var title = el('a', 'widget__title', tool.name);
+      title.href = tool.href;
+      title.dataset.tool = id;
+      var pinBtn = el('button', 'icon-btn', pinned ? '★' : '☆');
+      pinBtn.type = 'button';
+      pinBtn.dataset.action = 'pin';
+      pinBtn.title = pinned ? 'Bỏ ghim' : 'Ghim';
+      pinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+      pinBtn.setAttribute('aria-label', (pinned ? 'Bỏ ghim ' : 'Ghim ') + tool.name);
+      var upBtn = el('button', 'icon-btn', '↑');
+      upBtn.type = 'button';
+      upBtn.dataset.action = 'up';
+      upBtn.title = 'Đưa widget lên trước';
+      upBtn.setAttribute('aria-label', 'Đưa widget ' + tool.name + ' lên trước');
+      upBtn.disabled = visIndex <= 0;
+      var downBtn = el('button', 'icon-btn', '↓');
+      downBtn.type = 'button';
+      downBtn.dataset.action = 'down';
+      downBtn.title = 'Đưa widget xuống sau';
+      downBtn.setAttribute('aria-label', 'Đưa widget ' + tool.name + ' xuống sau');
+      downBtn.disabled = visIndex >= vis.length - 1;
+      var hideBtn = el('button', 'icon-btn', 'Ẩn');
+      hideBtn.type = 'button';
+      hideBtn.dataset.action = 'hide';
+      hideBtn.title = 'Ẩn widget hôm nay';
+      hideBtn.setAttribute('aria-label', 'Ẩn widget ' + tool.name);
+      head.appendChild(handle);
+      head.appendChild(title);
+      head.appendChild(pinBtn);
+      head.appendChild(upBtn);
+      head.appendChild(downBtn);
+      head.appendChild(hideBtn);
+      card.appendChild(head);
+
+      handle.addEventListener('dragstart', function (e) {
+        draggingId = id;
+        card.classList.add('widget--dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', id); } catch (err) { /* một số trình duyệt chặn */ }
+        }
+      });
+      handle.addEventListener('dragend', function () {
+        draggingId = null;
+        card.classList.remove('widget--dragging');
+        grid.querySelectorAll('.widget--over').forEach(function (n) { n.classList.remove('widget--over'); });
+      });
+      card.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        card.classList.add('widget--over');
+      });
+      card.addEventListener('dragleave', function () { card.classList.remove('widget--over'); });
+      card.addEventListener('drop', function (e) {
+        e.preventDefault();
+        card.classList.remove('widget--over');
+        var from = draggingId;
+        if (!from && e.dataTransfer) {
+          try { from = e.dataTransfer.getData('text/plain'); } catch (err) { from = null; }
+        }
+        draggingId = null;
+        if (from) reorderWidget(from, id);
+      });
+
+      card.appendChild(el('p', 'widget__metric is-personal', texts.metric));
+      card.appendChild(el('p', 'widget__sub is-personal', texts.sub));
+
+      var actions = el('div', 'widget__actions');
+      if (tool.id === 'so-thu-chi' && r && r.status === 'ok' && !prefs.privacy) {
+        var moneyBtn = el('button', 'hub-btn', prefs.showMoney ? 'Ẩn số tiền' : 'Hiện số tiền');
+        moneyBtn.type = 'button';
+        moneyBtn.dataset.action = 'money';
+        actions.appendChild(moneyBtn);
+      }
+      var open = el('a', 'hub-btn hub-btn--primary', 'Mở ứng dụng');
+      open.href = tool.href;
+      open.dataset.tool = id;
+      var quick = el('a', 'hub-btn', '⚡ ' + tool.quickLabel);
+      quick.href = tool.quickHref;
+      quick.dataset.tool = id;
+      actions.appendChild(open);
+      actions.appendChild(quick);
+      card.appendChild(actions);
+
+      grid.appendChild(card);
+    });
+
+    if (ui.widgetsEmpty) ui.widgetsEmpty.hidden = visibleCount !== 0;
+  }
+
+  function togglePin(id) {
+    var i = prefs.pinned.indexOf(id);
+    if (i === -1) prefs.pinned.push(id);
+    else prefs.pinned.splice(i, 1);
+    savePrefs();
+    renderWidgets();
+    renderLibrary();
+  }
+
+  function setHidden(id, hidden) {
+    var i = prefs.hiddenWidgets.indexOf(id);
+    if (hidden && i === -1) prefs.hiddenWidgets.push(id);
+    if (!hidden && i !== -1) prefs.hiddenWidgets.splice(i, 1);
+    savePrefs();
+    renderWidgets();
+    renderVisibility();
+  }
+
+  function setShowMoney(v) {
+    prefs.showMoney = v === true;
+    savePrefs();
+    syncSettingButtons();
+    renderWidgets();
+  }
+
+  function setPrivacy(v) {
+    prefs.privacy = v === true;
+    savePrefs();
+    applyPrefsToDocument();
+    syncSettingButtons();
+    renderWidgets();
+    renderRecent();
+    renderGlobalSearch();
+  }
+
+  /* ---------- Kho ứng dụng & lịch sử vừa mở ---------- */
+
+  function renderLibrary() {
+    var lib = ui.library;
+    lib.textContent = '';
+    var q = fold(ui.appSearch ? ui.appSearch.value : '');
+    var groups = ['Đã ghim', 'Học tập', 'Tài chính', 'Đời sống', 'Tiện ích'];
+    var matched = 0;
+
+    groups.forEach(function (group) {
+      var items = TOOLS.filter(function (tool) {
+        var g = prefs.pinned.indexOf(tool.id) !== -1 ? 'Đã ghim' : tool.group;
+        if (g !== group) return false;
+        if (!q) return true;
+        return fold(tool.name + ' ' + tool.description + ' ' + tool.group).indexOf(q) !== -1;
+      });
+      if (!items.length) return;
+      matched += items.length;
+      lib.appendChild(el('h3', '', group));
+      items.forEach(function (tool) {
+        var pinned = prefs.pinned.indexOf(tool.id) !== -1;
+        var row = el('div', 'app-row');
+        row.style.setProperty('--accent', tool.accent || '');
+        var name = el('a', 'app-row__name', tool.name);
+        name.href = tool.href;
+        name.dataset.tool = tool.id;
+        row.appendChild(name);
+        row.appendChild(el('p', 'app-row__desc', tool.description + ' · ' + tool.group));
+        var pinBtn = el('button', 'hub-btn', pinned ? 'Đã ghim ★' : 'Ghim ☆');
+        pinBtn.type = 'button';
+        pinBtn.dataset.action = 'pin';
+        pinBtn.dataset.tool = tool.id;
+        pinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+        row.appendChild(pinBtn);
+        var quick = el('a', 'hub-btn', '⚡ ' + tool.quickLabel);
+        quick.href = tool.quickHref;
+        quick.dataset.tool = tool.id;
+        row.appendChild(quick);
+        var open = el('a', 'hub-btn hub-btn--primary', 'Mở');
+        open.href = tool.href;
+        open.dataset.tool = tool.id;
+        row.appendChild(open);
+        lib.appendChild(row);
+      });
+    });
+
+    if (ui.libraryEmpty) ui.libraryEmpty.hidden = matched !== 0;
+  }
+
+  function renderRecent() {
+    var list = ui.recentList;
+    list.textContent = '';
+    if (prefs.privacy) {
+      if (ui.recentEmpty) {
+        ui.recentEmpty.hidden = false;
+        ui.recentEmpty.textContent = 'Lịch sử vừa mở đang bị ẩn ở chế độ riêng tư.';
+      }
+      if (ui.btnClearRecent) ui.btnClearRecent.disabled = true;
+      return;
+    }
+    if (ui.recentEmpty) {
+      ui.recentEmpty.hidden = prefs.recent.length !== 0;
+      ui.recentEmpty.textContent = 'Chưa mở ứng dụng nào từ trang này.';
+    }
+    if (ui.btnClearRecent) ui.btnClearRecent.disabled = prefs.recent.length === 0;
+    prefs.recent.forEach(function (r) {
+      var tool = toolById(r.id);
+      if (!tool) return;
+      var li = el('li', '');
+      var a = el('a', 'hub-btn', tool.name);
+      a.href = tool.href;
+      a.dataset.tool = tool.id;
+      var remove = el('button', 'icon-btn', '×');
+      remove.type = 'button';
+      remove.dataset.removeRecent = tool.id;
+      remove.title = 'Xóa khỏi lịch sử';
+      remove.setAttribute('aria-label', 'Xóa ' + tool.name + ' khỏi lịch sử vừa mở');
+      li.appendChild(a);
+      li.appendChild(remove);
+      list.appendChild(li);
+    });
+  }
+
+  function recordRecent(id) {
+    if (!toolById(id)) return;
+    prefs.recent = prefs.recent.filter(function (r) { return r.id !== id; });
+    prefs.recent.unshift({ id: id, at: Date.now() });
+    prefs.recent = prefs.recent.slice(0, 8);
+    savePrefs();
+    renderRecent();
+  }
+
+  function renderVisibility() {
+    var ul = ui.widgetVisibility;
+    ul.textContent = '';
+    TOOLS.forEach(function (tool) {
+      var li = el('li', '');
+      var label = el('label', '');
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = prefs.hiddenWidgets.indexOf(tool.id) === -1;
+      input.dataset.widgetVisible = tool.id;
+      label.appendChild(input);
+      label.appendChild(document.createTextNode(' ' + tool.name));
+      li.appendChild(label);
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---------- Bảng lệnh Ctrl/Cmd+K ---------- */
+
+  var paletteFiltered = [];
+  var paletteActive = 0;
+
+  function buildPaletteItems() {
+    var items = [];
+    TOOLS.forEach(function (tool) {
+      items.push({ label: tool.name, hint: 'Mở ứng dụng', href: tool.href, toolId: tool.id });
+      items.push({ label: tool.quickLabel + ' — ' + tool.name, hint: 'Tạo nhanh', href: tool.quickHref, toolId: tool.id });
+    });
+    items.push({ label: prefs.privacy ? 'Tắt chế độ riêng tư' : 'Bật chế độ riêng tư', hint: 'Lệnh', action: 'privacy' });
+    items.push({ label: prefs.showMoney ? 'Ẩn số tiền Sổ Thu Chi' : 'Hiện số tiền Sổ Thu Chi', hint: 'Lệnh', action: 'money' });
+    items.push({ label: prefs.layout === 'compact' ? 'Đổi bố cục sang rộng' : 'Đổi bố cục sang gọn', hint: 'Lệnh', action: 'layout' });
+    items.push({ label: 'Mở Cài đặt giao diện', hint: 'Trang chủ', href: '#caidat' });
+    items.push({ label: 'Tới Kho ứng dụng', hint: 'Trang chủ', href: '#kho' });
+    items.push({ label: 'Tới Hôm nay', hint: 'Trang chủ', href: '#homnay' });
+    return items;
+  }
+
+  function renderPalette() {
+    var q = fold(ui.paletteInput.value);
+    paletteFiltered = buildPaletteItems().filter(function (item) {
+      return !q || fold(item.label + ' ' + item.hint).indexOf(q) !== -1;
+    });
+    if (paletteActive >= paletteFiltered.length) paletteActive = Math.max(0, paletteFiltered.length - 1);
+    ui.paletteList.textContent = '';
+    if (!paletteFiltered.length) {
+      ui.paletteList.appendChild(el('li', 'empty-note', 'Không tìm thấy lệnh phù hợp.'));
+      return;
+    }
+    paletteFiltered.forEach(function (item, idx) {
+      var li = el('li', '');
+      var btn = el('button', 'palette__item' + (idx === paletteActive ? ' palette__item--active' : ''));
+      btn.type = 'button';
+      btn.dataset.index = String(idx);
+      btn.appendChild(el('span', '', item.label));
+      btn.appendChild(el('small', '', item.hint));
+      btn.addEventListener('click', function () { runPaletteItem(item); });
+      li.appendChild(btn);
+      ui.paletteList.appendChild(li);
+    });
+  }
+
+  function runPaletteItem(item) {
+    closePalette();
+    if (item.href) {
+      if (item.toolId) recordRecent(item.toolId);
+      window.location.href = item.href;
+      return;
+    }
+    if (item.action === 'privacy') setPrivacy(!prefs.privacy);
+    else if (item.action === 'money') setShowMoney(!prefs.showMoney);
+    else if (item.action === 'layout') {
+      prefs.layout = prefs.layout === 'compact' ? 'wide' : 'compact';
+      savePrefs();
+      applyPrefsToDocument();
+      syncSettingButtons();
+    }
+  }
+
+  function openPalette() {
+    paletteActive = 0;
+    ui.paletteInput.value = '';
+    renderPalette();
+    if (typeof ui.palette.showModal === 'function') {
+      if (!ui.palette.open) ui.palette.showModal();
+    } else {
+      ui.palette.setAttribute('open', '');
+    }
+    ui.paletteInput.focus();
+  }
+
+  function closePalette() {
+    if (typeof ui.palette.close === 'function') {
+      if (ui.palette.open) ui.palette.close();
+    } else {
+      ui.palette.removeAttribute('open');
+    }
+  }
+
+  /* ---------- Gắn sự kiện ---------- */
+
+  function closestAction(e) {
+    return e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-action]') : null;
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target && typeof e.target.closest === 'function' ? e.target.closest('a[data-tool]') : null;
+    if (a) recordRecent(a.dataset.tool);
+  });
+
+  if (ui.widgetGrid) {
+    ui.widgetGrid.addEventListener('click', function (e) {
+      var btn = closestAction(e);
+      if (!btn) return;
+      var card = e.target.closest('.widget');
+      var id = card ? card.dataset.tool : null;
+      if (!id) return;
+      if (btn.dataset.action === 'pin') togglePin(id);
+      else if (btn.dataset.action === 'hide') setHidden(id, true);
+      else if (btn.dataset.action === 'up') moveWidget(id, -1);
+      else if (btn.dataset.action === 'down') moveWidget(id, 1);
+      else if (btn.dataset.action === 'money') setShowMoney(!prefs.showMoney);
+    });
+  }
+
+  if (ui.library) {
+    ui.library.addEventListener('click', function (e) {
+      var btn = closestAction(e);
+      if (btn && btn.dataset.action === 'pin') togglePin(btn.dataset.tool);
+    });
+  }
+
+  if (ui.appSearch) {
+    ui.appSearch.addEventListener('input', renderLibrary);
+  }
+
+  if (ui.recentList) {
+    ui.recentList.addEventListener('click', function (e) {
+      var btn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-remove-recent]') : null;
+      if (!btn) return;
+      prefs.recent = prefs.recent.filter(function (r) { return r.id !== btn.dataset.removeRecent; });
+      savePrefs();
+      renderRecent();
+    });
+  }
+
+  if (ui.btnClearRecent) {
+    ui.btnClearRecent.addEventListener('click', function () {
+      prefs.recent = [];
+      savePrefs();
+      renderRecent();
+    });
+  }
+
+  if (ui.btnPrivacy) ui.btnPrivacy.addEventListener('click', function () { setPrivacy(!prefs.privacy); });
+  if (ui.settingPrivacy) ui.settingPrivacy.addEventListener('click', function () { setPrivacy(!prefs.privacy); });
+  if (ui.settingShowMoney) ui.settingShowMoney.addEventListener('click', function () { setShowMoney(!prefs.showMoney); });
+
+  ['system', 'light', 'dark'].forEach(function (t) {
+    var b = document.querySelector('[data-theme-choice="' + t + '"]');
+    if (b) b.addEventListener('click', function () {
+      prefs.theme = t;
+      savePrefs();
+      applyPrefsToDocument();
+      syncSettingButtons();
+    });
+  });
+  ['wide', 'compact'].forEach(function (t) {
+    var b = document.querySelector('[data-layout-choice="' + t + '"]');
+    if (b) b.addEventListener('click', function () {
+      prefs.layout = t;
+      savePrefs();
+      applyPrefsToDocument();
+      syncSettingButtons();
+    });
+  });
+
+  if (ui.widgetVisibility) {
+    ui.widgetVisibility.addEventListener('change', function (e) {
+      var input = e.target;
+      if (!input || !input.dataset || !input.dataset.widgetVisible) return;
+      setHidden(input.dataset.widgetVisible, !input.checked);
+    });
+  }
+
+  var resetBtn = $('btn-reset-prefs');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      if (window.confirm && !window.confirm('Đặt lại toàn bộ tùy chọn trang chủ về mặc định?')) return;
+      prefs = dash.defaultHomePrefs();
+      savePrefs();
+      applyPrefsToDocument();
+      syncSettingButtons();
+      renderWidgets();
+      renderLibrary();
+      renderRecent();
+      renderVisibility();
+    });
+  }
+
+  var btnCommand = $('btn-command');
+  var btnCommandNav = $('btn-command-nav');
+  if (btnCommand) btnCommand.addEventListener('click', openPalette);
+  if (btnCommandNav) btnCommandNav.addEventListener('click', openPalette);
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+      e.preventDefault();
+      if (ui.palette.open) closePalette();
+      else openPalette();
+    }
+  });
+
+  if (ui.paletteInput) {
+    ui.paletteInput.addEventListener('input', function () {
+      paletteActive = 0;
+      renderPalette();
+    });
+    ui.paletteInput.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!paletteFiltered.length) return;
+        paletteActive = e.key === 'ArrowDown'
+          ? Math.min(paletteActive + 1, paletteFiltered.length - 1)
+          : Math.max(paletteActive - 1, 0);
+        renderPalette();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (paletteFiltered[paletteActive]) runPaletteItem(paletteFiltered[paletteActive]);
+      }
+    });
+  }
+
+  if (ui.palette) {
+    ui.palette.addEventListener('click', function (e) {
+      if (e.target === ui.palette) closePalette();
+    });
+  }
+
+  window.addEventListener('storage', function (e) {
+    if (e.key === PREFS_KEY || e.key === null) {
+      prefs = loadPrefs();
+      applyPrefsToDocument();
+      syncSettingButtons();
+      renderWidgets();
+      renderLibrary();
+      renderRecent();
+      renderVisibility();
+    } else if (APP_KEYS.indexOf(e.key) !== -1 || e.key === dash.TRAY_KEY ||
+      e.key === dash.FLOWS_KEY || e.key === dash.SHARED_TRASH_KEY) {
+      renderWidgets();
+      renderStorageStats();
+      renderSharedTrash();
+      renderDiagnostics();
+    }
+  });
+
+  /* ---------- Kết nối liên ứng dụng (đợt 09) ---------- */
+
+  function homeMakeId() {
+    return 'x' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+  }
+
+  function readJsonKey(key) {
+    var storage = getStorage();
+    if (!storage) return { value: null, error: 'Không có bộ lưu trữ.' };
+    try {
+      var raw = storage.getItem(key);
+      if (!raw) return { value: null };
+      return { value: JSON.parse(raw) };
+    } catch (e) {
+      return { value: null, error: 'Dữ liệu đang hỏng.' };
+    }
+  }
+
+  function writeJsonKey(key, obj) {
+    var storage = getStorage();
+    if (!storage) return false;
+    try {
+      storage.setItem(key, JSON.stringify(obj));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function summaryTitle(text) {
+    var line = String(text || '').split(/\n/).map(function (s) { return s.trim(); })
+      .filter(Boolean)[0] || '';
+    return line.length > 60 ? line.slice(0, 60) + '…' : line;
+  }
+
+  function freshAppState(key, coreObj) {
+    if (!coreObj || typeof coreObj.normalizeState !== 'function') {
+      return { error: 'Thiếu công cụ nền tảng để kết nối.' };
+    }
+    var read = readJsonKey(key);
+    if (read.error) return { error: 'Dữ liệu đang hỏng nên không ghi đè.' };
+    if (read.value === null) {
+      return { state: coreObj.normalizeState({}), isSample: false, parsed: null };
+    }
+    var norm = coreObj.normalizeState(read.value);
+    if (!norm) return { error: 'Dữ liệu không hợp lệ nên không ghi đè.' };
+    return { state: norm, isSample: read.value.isSample === true, parsed: read.value };
+  }
+
+  /* Tìm kiếm liên ứng dụng */
+  var GLOBAL_KIND_LABEL = {
+    task: 'Việc', card: 'Thẻ', course: 'Môn', transaction: 'Giao dịch',
+    recipe: 'Món', note: 'Ghi chú', habit: 'Thói quen'
+  };
+
+  function renderGlobalSearch() {
+    var input = $('global-search');
+    var list = $('global-results');
+    var empty = $('global-empty');
+    if (!input || !list) return;
+    list.textContent = '';
+    var q = input.value.trim();
+    if (!q) {
+      empty.hidden = false;
+      empty.textContent = 'Nhập từ khóa để tìm. Nhật ký riêng tư không nằm trong tìm kiếm này; ở chế độ riêng tư, giao dịch cũng bị ẩn.';
+      return;
+    }
+    var entries = dash.searchAll({
+      storage: getStorage(),
+      query: q,
+      kind: $('global-kind').value,
+      privacy: prefs.privacy
+    });
+    entries.forEach(function (entry) {
+      var li = el('li', '');
+      var a = el('a', 'hub-btn', (GLOBAL_KIND_LABEL[entry.kind] || entry.kind) + ' — ' + entry.title);
+      a.href = entry.href;
+      a.dataset.tool = entry.href.split('/')[0];
+      li.appendChild(a);
+      if (entry.subtitle) li.appendChild(el('span', 'empty-note', ' ' + entry.subtitle));
+      list.appendChild(li);
+    });
+    empty.hidden = entries.length > 0;
+    empty.textContent = 'Không tìm thấy kết quả phù hợp.';
+  }
+
+  /* Khay lưu nhanh */
+  var trayItems = [];
+  (function loadTray() {
+    var read = readJsonKey(dash.TRAY_KEY);
+    trayItems = dash.cleanTrayItems(read.value && read.value.items);
+  })();
+
+  function saveTray() {
+    return writeJsonKey(dash.TRAY_KEY, { items: trayItems });
+  }
+
+  function renderTray() {
+    var list = $('tray-list');
+    list.textContent = '';
+    trayItems.slice().reverse().forEach(function (item) {
+      var li = el('li', '');
+      var label = item.kind === 'url' ? item.url : item.text;
+      li.appendChild(el('span', 'empty-note',
+        (item.kind === 'url' ? 'Liên kết: ' : '') + (label.length > 80 ? label.slice(0, 80) + '…' : label) + ' '));
+
+      if (item.convertedNoteId) {
+        var noteLink = el('a', 'hub-btn', 'Đã tạo ghi chú — Mở');
+        noteLink.href = 'ghi-chu/index.html#note-' + item.convertedNoteId;
+        noteLink.dataset.tool = 'ghi-chu';
+        li.appendChild(noteLink);
+      } else {
+        var toNote = el('button', 'hub-btn', 'Tạo ghi chú');
+        toNote.type = 'button';
+        toNote.addEventListener('click', function () { convertTrayToNote(item); });
+        li.appendChild(toNote);
+      }
+
+      if (item.convertedTaskId) {
+        var taskLink = el('a', 'hub-btn', 'Đã tạo nhiệm vụ — Mở');
+        taskLink.href = 'nhip-hoc/index.html#task-' + item.convertedTaskId;
+        taskLink.dataset.tool = 'nhip-hoc';
+        li.appendChild(taskLink);
+      } else {
+        var toTask = el('button', 'hub-btn', 'Tạo nhiệm vụ');
+        toTask.type = 'button';
+        toTask.addEventListener('click', function () { convertTrayToTask(item); });
+        li.appendChild(toTask);
+      }
+
+      var del = el('button', 'icon-btn', '×');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Xóa mục khay lưu nhanh');
+      del.addEventListener('click', function () {
+        trayItems = trayItems.filter(function (x) { return x.id !== item.id; });
+        saveTray();
+        renderTray();
+      });
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    $('tray-empty').hidden = trayItems.length > 0;
+  }
+
+  function convertTrayToNote(item) {
+    var ghiCore = window.GhiChuCore;
+    var fresh = freshAppState('ghi-chu/v1', ghiCore);
+    if (fresh.error) {
+      $('tray-status').textContent = fresh.error;
+      return;
+    }
+    var note = {
+      id: homeMakeId(),
+      title: summaryTitle(item.kind === 'url' ? item.url : item.text) || 'Mục lưu nhanh',
+      subject: 'Khay lưu nhanh',
+      body: item.kind === 'url' ? item.url + '\n\n' + item.text : item.text,
+      tags: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      versions: []
+    };
+    fresh.state.notes.push(note);
+    var ok = writeJsonKey('ghi-chu/v1', {
+      version: 1,
+      notes: fresh.state.notes,
+      savedFilters: fresh.state.savedFilters,
+      mistakes: fresh.state.mistakes,
+      cardSources: fresh.state.cardSources,
+      draft: fresh.state.draft,
+      isSample: fresh.isSample
+    });
+    if (!ok) {
+      $('tray-status').textContent = 'Không lưu được ghi chú vì trình duyệt chặn lưu trữ.';
+      return;
+    }
+    item.convertedNoteId = note.id;
+    saveTray();
+    renderTray();
+    $('tray-status').textContent = 'Đã tạo ghi chú từ khay lưu nhanh.';
+  }
+
+  function appendNhipTask(input) {
+    var fresh = freshAppState('nhip-hoc/v1', window.NhipHocCore);
+    if (fresh.error) return { ok: false, error: fresh.error };
+    if (input.scheduledDay) {
+      var existing = null;
+      fresh.state.tasks.forEach(function (t) {
+        if (!t.parentId && !t.done && t.text === input.text && t.scheduledDay === input.scheduledDay) existing = t;
+      });
+      if (existing) return { ok: true, deduped: true, id: existing.id };
+    }
+    var task = {
+      id: homeMakeId(),
+      text: input.text,
+      estimate: input.estimate || 2,
+      done: false,
+      focusedCount: 0,
+      createdDay: dash.todayString(),
+      scheduledDay: input.scheduledDay || null,
+      scheduledStart: null,
+      scheduledEnd: null,
+      dueDay: input.dueDay || null,
+      priority: input.priority || 'medium',
+      status: 'todo',
+      projectId: null,
+      parentId: null,
+      recurrence: null,
+      exceptions: [],
+      subjectId: input.subjectId || null,
+      subjectName: input.subjectName || null
+    };
+    fresh.state.tasks.push(task);
+    var ok = writeJsonKey('nhip-hoc/v1', {
+      version: 1,
+      tasks: fresh.state.tasks,
+      projects: fresh.state.projects || [],
+      sessions: fresh.state.sessions,
+      settings: fresh.state.settings,
+      pomodoroPresets: fresh.state.pomodoroPresets || [],
+      timerSession: fresh.state.timerSession || null,
+      isSample: fresh.isSample
+    });
+    if (!ok) return { ok: false, error: 'Không lưu được nhiệm vụ vì trình duyệt chặn lưu trữ.' };
+    return { ok: true, id: task.id };
+  }
+
+  function convertTrayToTask(item) {
+    var result = appendNhipTask({
+      text: summaryTitle(item.kind === 'url' ? item.url : item.text).slice(0, 120) || 'Việc từ khay lưu nhanh',
+      estimate: 2
+    });
+    if (!result.ok) {
+      $('tray-status').textContent = result.error;
+      return;
+    }
+    item.convertedTaskId = result.id;
+    saveTray();
+    renderTray();
+    $('tray-status').textContent = result.deduped
+      ? 'Việc này đã có trong Nhịp Học hôm nay nên không tạo trùng.'
+      : 'Đã tạo nhiệm vụ trong Nhịp Học.';
+  }
+
+  /* Luật sự kiện & quy trình học */
+  var flows = (function loadFlows() {
+    var read = readJsonKey(dash.FLOWS_KEY);
+    return dash.cleanFlows(read.value);
+  })();
+
+  function saveFlows() {
+    return writeJsonKey(dash.FLOWS_KEY, flows);
+  }
+
+  function renderRules() {
+    var list = $('rule-list');
+    list.textContent = '';
+    flows.rules.forEach(function (rule) {
+      var li = el('li', '');
+      var check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = rule.enabled;
+      check.setAttribute('aria-label', 'Bật luật: ' + rule.name);
+      check.addEventListener('change', function () {
+        rule.enabled = check.checked;
+        saveFlows();
+        renderFlowLog();
+      });
+      li.appendChild(check);
+      li.appendChild(el('span', 'empty-note',
+        ' ' + rule.name + ': thẻ đến hạn ≥ ' + rule.minDueCards + ' → tạo việc “' + rule.titleTemplate + '” (' + rule.estimate + ' phiên) '));
+      var del = el('button', 'icon-btn', '×');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Xóa luật: ' + rule.name);
+      del.addEventListener('click', function () {
+        flows.rules = flows.rules.filter(function (r) { return r.id !== rule.id; });
+        saveFlows();
+        renderRules();
+      });
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    $('rule-empty').hidden = flows.rules.length > 0;
+  }
+
+  function renderFlowLog() {
+    var list = $('flow-log-list');
+    list.textContent = '';
+    flows.log.slice().reverse().slice(0, 8).forEach(function (entry) {
+      var when = entry.at ? new Date(entry.at).toLocaleString('vi-VN') : '';
+      list.appendChild(el('li', 'empty-note',
+        when + ' · ' + (entry.ruleName || 'Luật') + ' — ' + (entry.message || entry.status)));
+    });
+    $('flow-log-empty').hidden = flows.log.length > 0;
+  }
+
+  function buildCardsDueEvent() {
+    var fresh = freshAppState('the-nho/v1', window.TheNhoCore);
+    if (fresh.error) return { error: fresh.error };
+    var due = window.TheNhoCore.computeStats(fresh.state.cards, dash.todayString()).dueNow;
+    return {
+      event: {
+        key: 'cards-due:' + dash.todayString() + ':' + due,
+        type: 'cards-due',
+        dueCount: due,
+        day: dash.todayString()
+      }
+    };
+  }
+
+  function runFlows(previewOnly) {
+    var statusEl = $('flows-status');
+    var built = buildCardsDueEvent();
+    if (built.error) {
+      statusEl.textContent = built.error;
+      return;
+    }
+    var event = built.event;
+    var evaluated = dash.evaluateRules(flows, event);
+    if (previewOnly) {
+      statusEl.textContent = evaluated.alreadyProcessed
+        ? 'Xem trước: sự kiện thẻ đến hạn hôm nay (' + event.dueCount + ' thẻ) đã được xử lý rồi.'
+        : evaluated.actions.length
+          ? 'Xem trước: sẽ tạo ' + evaluated.actions.length + ' việc — ' +
+            evaluated.actions.map(function (a) { return a.taskInput.text; }).join('; ') + '.'
+          : 'Xem trước: chưa có luật nào khớp với ' + event.dueCount + ' thẻ đến hạn hiện tại.';
+      return;
+    }
+    if (evaluated.alreadyProcessed) {
+      statusEl.textContent = 'Sự kiện thẻ đến hạn này đã được xử lý rồi nên không tạo thêm việc.';
+      return;
+    }
+    var results = evaluated.actions.map(function (action) {
+      var appended = appendNhipTask(action.taskInput);
+      return {
+        id: homeMakeId(),
+        ruleId: action.ruleId,
+        ruleName: action.ruleName,
+        status: appended.ok ? 'done' : 'skipped',
+        message: appended.ok
+          ? (appended.deduped ? 'Việc đã có sẵn nên không tạo trùng: ' : 'Đã tạo việc: ') + action.taskInput.text
+          : appended.error
+      };
+    });
+    flows = dash.applyFlowResults(flows, event.key, results, Date.now());
+    saveFlows();
+    renderRules();
+    renderFlowLog();
+    statusEl.textContent = results.length
+      ? 'Đã chạy luật cho ' + event.dueCount + ' thẻ đến hạn: ' +
+        results.filter(function (r) { return r.status === 'done'; }).length + ' việc được tạo hoặc đã có sẵn.'
+      : 'Không có luật nào bật khớp với ' + event.dueCount + ' thẻ đến hạn hiện tại.';
+  }
+
+  function readTheNhoFresh() {
+    return freshAppState('the-nho/v1', window.TheNhoCore);
+  }
+
+  function handleStudyFlow() {
+    var fresh = readTheNhoFresh();
+    if (fresh.error) {
+      $('flows-status').textContent = fresh.error;
+      return;
+    }
+    var due = window.TheNhoCore.computeStats(fresh.state.cards, dash.todayString()).dueNow;
+    var flow = dash.buildStudyFlow({ dueCount: due, today: dash.todayString() });
+    var created = 0;
+    var skipped = 0;
+    flow.tasks.forEach(function (taskInput) {
+      var appended = appendNhipTask(taskInput);
+      if (appended.ok && !appended.deduped) created += 1;
+      else if (appended.ok) skipped += 1;
+    });
+
+    var ghiFresh = freshAppState('ghi-chu/v1', window.GhiChuCore);
+    var noteMsg = '';
+    if (!ghiFresh.error) {
+      var note = {
+        id: homeMakeId(),
+        title: flow.noteTitle,
+        subject: 'Học tập',
+        body: flow.noteBody,
+        tags: ['quy trình học'],
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        versions: []
+      };
+      ghiFresh.state.notes.push(note);
+      var ok = writeJsonKey('ghi-chu/v1', {
+        version: 1,
+        notes: ghiFresh.state.notes,
+        savedFilters: ghiFresh.state.savedFilters,
+        mistakes: ghiFresh.state.mistakes,
+        cardSources: ghiFresh.state.cardSources,
+        draft: ghiFresh.state.draft,
+        isSample: ghiFresh.isSample
+      });
+      noteMsg = ok ? ' và ghi chú “' + flow.noteTitle + '”' : '';
+    }
+    $('flows-status').textContent = 'Đã tạo quy trình học hôm nay: ' + created + ' việc mới trong Nhịp Học' +
+      (skipped ? ' (' + skipped + ' việc đã có sẵn)' : '') + noteMsg + '.';
+  }
+
+  function handleDueTask() {
+    var fresh = readTheNhoFresh();
+    if (fresh.error) {
+      $('flows-status').textContent = fresh.error;
+      return;
+    }
+    var input = dash.dueReviewTaskInput(fresh.state, dash.todayString());
+    if (!input) {
+      $('flows-status').textContent = 'Hôm nay không có thẻ nào đến hạn.';
+      return;
+    }
+    var appended = appendNhipTask(input);
+    $('flows-status').textContent = appended.ok
+      ? (appended.deduped ? 'Việc ôn thẻ hôm nay đã có trong Nhịp Học nên không tạo trùng.' : 'Đã tạo việc: ' + input.text + '.')
+      : appended.error;
+  }
+
+  function buildWeeklyReportText(includeMoney, includeJournal) {
+    var report = dash.buildWeeklyReport({
+      storage: getStorage(),
+      includeMoney: includeMoney
+    });
+    var lines = [];
+    lines.push('BÁO CÁO TUẦN LIÊN ỨNG DỤNG — Tuần ' + report.monday + ' đến ' + report.sunday);
+    lines.push('');
+    lines.push('Thói quen: đạt ' + report.habits.done + '/' + report.habits.scheduled +
+      ' lần đặt lịch (' + report.habits.pct + '%).');
+    lines.push('Nhịp Học: ' + report.study.minutes + ' phút tập trung trong ' + report.study.sessions +
+      ' phiên; ' + report.study.openDueThisWeek + ' việc mở có hạn trong tuần.');
+    lines.push('Thẻ Nhớ: ' + report.cards.total + ' thẻ, đến hạn hôm nay ' + report.cards.dueNow + ' thẻ.');
+    lines.push('Ghi chú: ' + report.notes.total + ' ghi chú (' + report.notes.createdThisWeek + ' ghi chú mới trong tuần).');
+    if (includeJournal) lines.push('Nhật ký: đã viết ' + report.journalDays + '/7 ngày trong tuần (chỉ đếm ngày, không hiện nội dung).');
+    lines.push('Thực Đơn: ' + report.shopping.planEntries + ' món trong tuần, cần mua ' +
+      report.shopping.items + ' nguyên liệu, đã mua ' + report.shopping.bought + '.');
+    if (report.money) {
+      lines.push('Sổ Thu Chi (tuần này): thu ' + report.money.income + ' đồng, chi ' +
+        report.money.expense + ' đồng, chênh lệch ' + report.money.balance + ' đồng.');
+    }
+    return lines.join('\n');
+  }
+
+  function wireFlowEvents() {
+    var globalSearch = $('global-search');
+    if (globalSearch) {
+      globalSearch.addEventListener('input', renderGlobalSearch);
+      $('global-kind').addEventListener('change', renderGlobalSearch);
+    }
+
+    var trayAdd = $('btn-tray-add');
+    if (trayAdd) {
+      trayAdd.addEventListener('click', function () {
+        var res = dash.validateTrayInput($('tray-text').value);
+        if (!res.ok) {
+          $('tray-status').textContent = res.error;
+          $('tray-text').focus();
+          return;
+        }
+        trayItems.push({
+          id: homeMakeId(),
+          kind: res.value.kind,
+          text: res.value.text,
+          url: res.value.url,
+          createdAt: Date.now(),
+          convertedNoteId: null,
+          convertedTaskId: null
+        });
+        if (!saveTray()) {
+          $('tray-status').textContent = 'Không lưu được khay vì trình duyệt chặn lưu trữ.';
+          return;
+        }
+        $('tray-text').value = '';
+        $('tray-status').textContent = 'Đã lưu vào khay lưu nhanh.';
+        renderTray();
+      });
+    }
+
+    var ruleForm = $('rule-form');
+    if (ruleForm) {
+      ruleForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var res = dash.validateRule({
+          name: $('rule-name').value,
+          minDueCards: $('rule-min').value,
+          titleTemplate: $('rule-title').value,
+          estimate: $('rule-estimate').value
+        });
+        if (!res.ok) {
+          $('rule-error').textContent = [res.errors.name, res.errors.minDueCards, res.errors.titleTemplate, res.errors.estimate]
+            .filter(Boolean).join(' ');
+          return;
+        }
+        $('rule-error').textContent = '';
+        flows.rules.push(Object.assign({ id: homeMakeId() }, res.value));
+        saveFlows();
+        renderRules();
+        $('rule-name').value = '';
+        $('rule-title').value = '';
+        $('flows-status').textContent = 'Đã thêm luật: ' + res.value.name + '.';
+      });
+    }
+
+    var btnStudyFlow = $('btn-study-flow');
+    if (btnStudyFlow) btnStudyFlow.addEventListener('click', handleStudyFlow);
+    var btnDueTask = $('btn-due-task');
+    if (btnDueTask) btnDueTask.addEventListener('click', handleDueTask);
+    var btnFlowsCheck = $('btn-flows-check');
+    if (btnFlowsCheck) btnFlowsCheck.addEventListener('click', function () { runFlows(false); });
+    var btnFlowsPreview = $('btn-flows-preview');
+    if (btnFlowsPreview) btnFlowsPreview.addEventListener('click', function () { runFlows(true); });
+    var flowsAuto = $('flows-auto');
+    if (flowsAuto) {
+      flowsAuto.checked = flows.autoCheck === true;
+      flowsAuto.addEventListener('change', function () {
+        flows.autoCheck = flowsAuto.checked;
+        saveFlows();
+        $('flows-status').textContent = flowsAuto.checked
+          ? 'Sẽ tự động kiểm tra luật mỗi lần mở trang chủ (luật chỉ tạo việc, không tự kích hoạt luật khác).'
+          : 'Đã tắt tự động kiểm tra luật.';
+      });
+    }
+
+    var btnBuildReport = $('btn-build-report');
+    if (btnBuildReport) {
+      btnBuildReport.addEventListener('click', function () {
+        $('weekly-report').textContent = buildWeeklyReportText(
+          $('report-include-money').checked,
+          $('report-include-journal').checked
+        );
+        $('btn-print-report').disabled = false;
+      });
+    }
+    var btnPrintReport = $('btn-print-report');
+    if (btnPrintReport) btnPrintReport.addEventListener('click', function () { window.print(); });
+  }
+
+  /* ---------- Trung tâm dữ liệu: sao lưu, dung lượng, thùng rác, chẩn đoán ---------- */
+
+  var pendingBackupText = null;
+  var pendingBackupPreview = null;
+
+  function fmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    return (n / 1024).toFixed(1).replace('.', ',') + ' KB';
+  }
+
+  function renderBackupModules() {
+    var wrap = $('backup-modules');
+    if (!wrap) return;
+    wrap.textContent = '';
+    dash.BACKUP_MODULES.forEach(function (mod) {
+      var label = el('label', 'check-label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      cb.dataset.backupModule = mod.id;
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(' ' + mod.label));
+      wrap.appendChild(label);
+    });
+  }
+
+  function renderStorageStats() {
+    var list = $('storage-stats');
+    if (!list) return;
+    var stats = dash.storageStats({ storage: getStorage() });
+    list.textContent = '';
+    stats.rows.forEach(function (row) {
+      var li = el('li', '');
+      li.appendChild(el('span', 'empty-note',
+        row.label + ': ' + (row.present ? fmtBytes(row.bytes) + ' · ' + row.records + ' bản ghi' : 'chưa có dữ liệu')));
+      list.appendChild(li);
+    });
+    var totalEl = $('storage-total');
+    totalEl.textContent = 'Tổng dữ liệu Góc nhỏ trên thiết bị này: ' + fmtBytes(stats.totalBytes) + '.';
+    if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+      navigator.storage.estimate().then(function (est) {
+        if (est && typeof est.usage === 'number') {
+          totalEl.textContent += ' Trình duyệt báo tổng mức dùng của trang: ' + fmtBytes(est.usage) +
+            (est.quota ? ' / hạn mức tham khảo ' + fmtBytes(est.quota) : '') + '.';
+        }
+      }).catch(function () { /* bỏ qua */ });
+    }
+  }
+
+  function handleBackupExport() {
+    var ids = [];
+    $('backup-modules').querySelectorAll('input[data-backup-module]:checked').forEach(function (cb) {
+      ids.push(cb.dataset.backupModule);
+    });
+    if (!ids.length) {
+      $('backup-status').textContent = 'Hãy chọn ít nhất một module để xuất.';
+      return;
+    }
+    var backup = dash.buildBackup({ storage: getStorage(), modules: ids });
+    var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var today = dash.todayString();
+    a.href = url;
+    a.download = 'goc-nho-sao-luu-' + today + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    $('backup-status').textContent = 'Đã xuất sao lưu ' + ids.length + ' module vào tệp tải về.';
+  }
+
+  function renderBackupPreview(preview) {
+    var wrap = $('backup-preview');
+    wrap.textContent = '';
+    if (!preview.ok) {
+      wrap.textContent = 'Tệp sao lưu không hợp lệ: ' + (preview.errors || []).join(' ');
+      return;
+    }
+    var head = el('p', 'list-summary',
+      'Phiên bản sao lưu ' + preview.version + (preview.exportedAt ? ' · xuất lúc ' + preview.exportedAt : '') +
+      '. Nhập sẽ ghi vào các module hợp lệ bên dưới.');
+    wrap.appendChild(head);
+    var statusText = {
+      ok: 'Hợp lệ', missing: 'Không có trong tệp', corrupt: 'Hỏng trong tệp — sẽ bỏ qua', invalid: 'Sai cấu trúc — sẽ bỏ qua'
+    };
+    preview.modules.forEach(function (row) {
+      var line = el('div', 'empty-note',
+        row.label + ': ' + (statusText[row.status] || row.status) +
+        (row.status === 'ok'
+          ? ' · ' + row.records + ' bản ghi · Mới ' + row.conflicts.new + ' · Trùng ID ' + row.conflicts.overlap
+          : (row.error ? ' · ' + row.error : '')));
+      wrap.appendChild(line);
+    });
+  }
+
+  function handleBackupFile() {
+    var file = $('backup-file').files && $('backup-file').files[0];
+    pendingBackupText = null;
+    pendingBackupPreview = null;
+    $('btn-backup-import').disabled = true;
+    if (!file) return;
+    function done(text) {
+      pendingBackupText = text;
+      pendingBackupPreview = dash.previewBackup({ storage: getStorage(), backupText: text });
+      renderBackupPreview(pendingBackupPreview);
+      $('btn-backup-import').disabled = !pendingBackupPreview.ok;
+      $('backup-import-status').textContent = pendingBackupPreview.ok
+        ? 'Xem trước xong. Chọn cách nhập rồi bấm Nhập sao lưu.'
+        : 'Tệp sao lưu không hợp lệ, chưa nhập gì cả.';
+    }
+    if (typeof file.text === 'function') {
+      file.text().then(done).catch(function () {
+        $('backup-import-status').textContent = 'Không đọc được tệp đã chọn.';
+      });
+    } else {
+      var reader = new FileReader();
+      reader.onload = function () { done(String(reader.result || '')); };
+      reader.onerror = function () { $('backup-import-status').textContent = 'Không đọc được tệp đã chọn.'; };
+      reader.readAsText(file);
+    }
+  }
+
+  function handleBackupImport() {
+    var statusEl = $('backup-import-status');
+    if (!pendingBackupText || !pendingBackupPreview || !pendingBackupPreview.ok) {
+      statusEl.textContent = 'Hãy xem trước một tệp sao lưu hợp lệ trước khi nhập.';
+      return;
+    }
+    var parsed = dash.parseBackup(pendingBackupText);
+    if (!parsed.ok) {
+      statusEl.textContent = parsed.error;
+      return;
+    }
+    var mode = $('backup-mode').value;
+    var storage = getStorage();
+    if (!storage) {
+      statusEl.textContent = 'Trình duyệt không cho lưu trữ nên không nhập được.';
+      return;
+    }
+    var okModules = pendingBackupPreview.modules.filter(function (m) { return m.status === 'ok'; });
+    var snapshots = {};
+    okModules.forEach(function (row) {
+      try { snapshots[row.key] = storage.getItem(row.key); } catch (e) { snapshots[row.key] = null; }
+    });
+    try {
+      okModules.forEach(function (row) {
+        var incoming = parsed.backup.modules[row.id];
+        var normalizedIncoming = dash.normalizeModuleData({ storage: storage }, row.id, incoming.data);
+        if (!normalizedIncoming) throw new Error('Dữ liệu module ' + row.label + ' không hợp lệ.');
+        var currentData = null;
+        var currentRaw = snapshots[row.key];
+        if (currentRaw !== null && currentRaw !== undefined) {
+          try { currentData = JSON.parse(currentRaw); } catch (e) { currentData = null; }
+        }
+        var merged = dash.mergeModuleData(currentData, normalizedIncoming, row.id, mode);
+        storage.setItem(row.key, JSON.stringify(merged));
+      });
+    } catch (e) {
+      var rollbackOk = true;
+      Object.keys(snapshots).forEach(function (key) {
+        try {
+          if (snapshots[key] === null || snapshots[key] === undefined) storage.removeItem(key);
+          else storage.setItem(key, snapshots[key]);
+        } catch (err) {
+          rollbackOk = false;
+        }
+      });
+      statusEl.textContent = rollbackOk
+        ? 'Nhập thất bại giữa chừng (' + e.message + ') và đã khôi phục nguyên trạng toàn bộ module.'
+        : 'Nhập thất bại và KHÔI PHỤC CŨNG LỖI (' + e.message + ') — hãy kiểm tra mục Chẩn đoán bên dưới.';
+      renderStorageStats();
+      renderDiagnostics();
+      return;
+    }
+    statusEl.textContent = 'Đã nhập xong ' + okModules.length + ' module theo cách “' +
+      (mode === 'replace' ? 'Thay thế' : 'Gộp theo ID') + '”.';
+    pendingBackupText = null;
+    pendingBackupPreview = null;
+    $('btn-backup-import').disabled = true;
+    renderStorageStats();
+    renderDiagnostics();
+    renderSharedTrash();
+    renderWidgets();
+  }
+
+  function loadSharedTrash() {
+    var read = readJsonKey(dash.SHARED_TRASH_KEY);
+    return dash.cleanSharedTrash(read.value);
+  }
+
+  function saveSharedTrash(items) {
+    return writeJsonKey(dash.SHARED_TRASH_KEY, items);
+  }
+
+  function removeTrashEntry(id) {
+    var items = loadSharedTrash().filter(function (x) { return x.id !== id; });
+    saveSharedTrash(items);
+    renderSharedTrash();
+  }
+
+  function writeModuleState(storageKey, obj) {
+    return writeJsonKey(storageKey, obj);
+  }
+
+  function restoreSharedTrash(item) {
+    var statusEl = $('backup-status');
+    var snap = item.snapshot || {};
+    var done = false;
+    var message = '';
+
+    if (item.module === 'nhip-hoc') {
+      var freshNhip = freshAppState('nhip-hoc/v1', window.NhipHocCore);
+      if (freshNhip.error) { message = freshNhip.error; }
+      else {
+        var toAdd = snap.task ? [snap.task].concat(snap.subtasks || []) : [snap];
+        toAdd.forEach(function (t) {
+          if (t && !freshNhip.state.tasks.some(function (x) { return x.id === t.id; })) {
+            freshNhip.state.tasks.push(t);
+          }
+        });
+        done = writeModuleState('nhip-hoc/v1', {
+          version: 1, tasks: freshNhip.state.tasks, projects: freshNhip.state.projects,
+          sessions: freshNhip.state.sessions, settings: freshNhip.state.settings,
+          pomodoroPresets: freshNhip.state.pomodoroPresets, timerSession: freshNhip.state.timerSession,
+          isSample: freshNhip.isSample
+        });
+      }
+    } else if (item.module === 'the-nho') {
+      var freshThe = freshAppState('the-nho/v1', window.TheNhoCore);
+      if (freshThe.error) { message = freshThe.error; }
+      else {
+        if (!freshThe.state.cards.some(function (c) { return c.id === snap.id; })) freshThe.state.cards.push(snap);
+        done = writeModuleState('the-nho/v1', {
+          version: 1, cards: freshThe.state.cards, counts: freshThe.state.counts, isSample: freshThe.isSample
+        });
+      }
+    } else if (item.module === 'gpa-la-ban') {
+      var freshGpa = freshAppState('gpa-la-ban/v1', window.GpaCore);
+      if (freshGpa.error) { message = freshGpa.error; }
+      else {
+        if (!freshGpa.state.courses.some(function (c) { return c.id === snap.id; })) freshGpa.state.courses.push(snap);
+        done = writeModuleState('gpa-la-ban/v1', {
+          version: 1, courses: freshGpa.state.courses, planned: freshGpa.state.planned,
+          target: freshGpa.state.target, scenarios: freshGpa.state.scenarios,
+          studyGoals: freshGpa.state.studyGoals, isSample: freshGpa.isSample
+        });
+      }
+    } else if (item.module === 'so-thu-chi') {
+      var freshSo = freshAppState('so-thu-chi/v1', window.SoThuChiCore);
+      if (freshSo.error) { message = freshSo.error; }
+      else {
+        if (!freshSo.state.transactions.some(function (t) { return t.id === snap.id; })) freshSo.state.transactions.push(snap);
+        done = writeModuleState('so-thu-chi/v1', {
+          version: 1, transactions: freshSo.state.transactions, budgets: freshSo.state.budgets,
+          viewedMonth: freshSo.state.viewedMonth, wallets: freshSo.state.wallets,
+          transfers: freshSo.state.transfers, recurring: freshSo.state.recurring,
+          savingsGoals: freshSo.state.savingsGoals, groupExpenses: freshSo.state.groupExpenses,
+          trash: freshSo.state.trash, isSample: freshSo.isSample
+        });
+      }
+    } else if (item.module === 'thuc-don-tuan') {
+      var freshThuc = freshAppState('thuc-don-tuan/v1', window.ThucDonCore);
+      if (freshThuc.error) { message = freshThuc.error; }
+      else {
+        if (!freshThuc.state.recipes.some(function (r) { return r.id === snap.id; })) freshThuc.state.recipes.push(snap);
+        done = writeModuleState('thuc-don-tuan/v1', {
+          version: 1, recipes: freshThuc.state.recipes, plan: freshThuc.state.plan,
+          bought: freshThuc.state.bought, viewedMonday: freshThuc.state.viewedMonday,
+          pantry: freshThuc.state.pantry, priceBook: freshThuc.state.priceBook,
+          menuTemplates: freshThuc.state.menuTemplates, storeAreas: freshThuc.state.storeAreas,
+          checkouts: freshThuc.state.checkouts, expenseDrafts: freshThuc.state.expenseDrafts,
+          isSample: freshThuc.isSample
+        });
+      }
+    } else if (item.module === 'ghi-chu') {
+      var freshGhi = freshAppState('ghi-chu/v1', window.GhiChuCore);
+      if (freshGhi.error) { message = freshGhi.error; }
+      else {
+        if (!freshGhi.state.notes.some(function (n) { return n.id === snap.id; })) freshGhi.state.notes.push(snap);
+        done = writeModuleState('ghi-chu/v1', {
+          version: 1, notes: freshGhi.state.notes, savedFilters: freshGhi.state.savedFilters,
+          mistakes: freshGhi.state.mistakes, cardSources: freshGhi.state.cardSources,
+          draft: freshGhi.state.draft, isSample: freshGhi.isSample
+        });
+      }
+    } else if (item.module === 'thoi-quen') {
+      var freshThoi = freshAppState('thoi-quen/v1', window.ThoiQuenCore);
+      if (freshThoi.error) { message = freshThoi.error; }
+      else {
+        var habit = snap.habit || snap;
+        if (habit && !freshThoi.state.habits.some(function (h) { return h.id === habit.id; })) {
+          freshThoi.state.habits.push(habit);
+        }
+        if (habit && snap.entries && !freshThoi.state.entries[habit.id]) {
+          freshThoi.state.entries[habit.id] = snap.entries;
+        }
+        done = writeModuleState('thoi-quen/v1', {
+          version: 1, habits: freshThoi.state.habits, entries: freshThoi.state.entries,
+          journal: freshThoi.state.journal, goals: freshThoi.state.goals,
+          nextWeekPlan: freshThoi.state.nextWeekPlan, eye: freshThoi.state.eye,
+          isSample: freshThoi.isSample
+        });
+      }
+    } else {
+      message = 'Module này chưa hỗ trợ khôi phục từ thùng rác dùng chung.';
+    }
+
+    if (done) {
+      removeTrashEntry(item.id);
+      renderStorageStats();
+      renderWidgets();
+      statusEl.textContent = 'Đã khôi phục bản ghi "' + item.title + '" vào ứng dụng gốc.';
+    } else {
+      statusEl.textContent = message || 'Chưa khôi phục được bản ghi này.';
+    }
+  }
+
+  function renderSharedTrash() {
+    var list = $('shared-trash-list');
+    if (!list) return;
+    list.textContent = '';
+    var items = loadSharedTrash();
+    var labelById = {};
+    dash.BACKUP_MODULES.forEach(function (m) { labelById[m.id] = m.label; });
+    items.slice().reverse().forEach(function (item) {
+      var li = el('li', '');
+      var when = item.deletedAt ? new Date(item.deletedAt).toLocaleString('vi-VN') : '';
+      li.appendChild(el('span', 'empty-note',
+        (labelById[item.module] || item.module) + ' — ' + item.title + (when ? ' (' + when + ')' : '') + ' '));
+      var restoreBtn = el('button', 'hub-btn', 'Khôi phục');
+      restoreBtn.type = 'button';
+      restoreBtn.addEventListener('click', function () { restoreSharedTrash(item); });
+      li.appendChild(restoreBtn);
+      var delBtn = el('button', 'hub-btn', 'Xóa hẳn');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', function () { removeTrashEntry(item.id); });
+      li.appendChild(delBtn);
+      list.appendChild(li);
+    });
+    $('shared-trash-empty').hidden = items.length > 0;
+  }
+
+  function renderDiagnostics() {
+    var list = $('diagnostics-list');
+    if (!list) return;
+    list.textContent = '';
+    var rows = dash.diagnoseStorage({ storage: getStorage() });
+    var bad = 0;
+    var statusText = {
+      ok: 'Hợp lệ', missing: 'Chưa có dữ liệu', corrupt: 'Hỏng: không đọc được JSON',
+      invalid: 'Hỏng: sai cấu trúc', error: 'Không đọc được bộ lưu trữ'
+    };
+    rows.forEach(function (row) {
+      if (row.status === 'corrupt' || row.status === 'invalid' || row.status === 'error') bad += 1;
+      var li = el('li', '');
+      li.appendChild(el('span', 'empty-note',
+        row.label + ': ' + (statusText[row.status] || row.status) +
+        (row.present !== false && row.bytes ? ' · ' + fmtBytes(row.bytes) : '') +
+        (row.records ? ' · ' + row.records + ' bản ghi' : '') + ' '));
+      if (row.raw && (row.status === 'corrupt' || row.status === 'invalid')) {
+        var btn = el('button', 'hub-btn', 'Tải bản gốc');
+        btn.type = 'button';
+        btn.addEventListener('click', function () {
+          var blob = new Blob([row.raw], { type: 'text/plain;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'goc-nho-hong-' + row.id + '.txt';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
+        li.appendChild(btn);
+      }
+      list.appendChild(li);
+    });
+    $('diagnostics-empty').hidden = bad === 0;
+    $('diagnostics-empty').textContent = bad
+      ? 'Phát hiện ' + bad + ' module hỏng — hãy tải bản gốc để giữ lại trước khi ghi đè.'
+      : '';
+  }
+
+  function wireBackupEvents() {
+    var exportBtn = $('btn-backup-export');
+    if (exportBtn) exportBtn.addEventListener('click', handleBackupExport);
+    var fileInput = $('backup-file');
+    if (fileInput) fileInput.addEventListener('change', handleBackupFile);
+    var importBtn = $('btn-backup-import');
+    if (importBtn) importBtn.addEventListener('click', handleBackupImport);
+  }
+
+  /* ---------- Khởi tạo ---------- */
+
+  applyPrefsToDocument();
+  syncSettingButtons();
+  wireFlowEvents();
+  renderWidgets();
+  renderLibrary();
+  renderRecent();
+  renderVisibility();
+  renderTray();
+  renderRules();
+  renderFlowLog();
+  renderGlobalSearch();
+  renderBackupModules();
+  wireBackupEvents();
+  renderStorageStats();
+  renderSharedTrash();
+  renderDiagnostics();
+  if (flows.autoCheck) runFlows(false);
+})();

@@ -460,6 +460,7 @@
 
     list.forEach(function (card) {
       var li = el('li', 'item');
+      li.id = 'card-' + card.id;
       var main = el('div', 'item__main');
       main.appendChild(el('span', 'item__front', card.front));
 
@@ -607,6 +608,9 @@
     var renderedBefore = filteredCards();
     var preIdx = -1;
     for (var r = 0; r < renderedBefore.length; r++) if (renderedBefore[r].id === id) preIdx = r;
+    if (window.GocNhoSharedTrash) {
+      window.GocNhoSharedTrash.push('the-nho', card.id, card.front, JSON.parse(JSON.stringify(card)));
+    }
     state.cards = state.cards.filter(function (c) { return c.id !== id; });
 
     var idx = session.ids.indexOf(id);
@@ -817,7 +821,21 @@
     rebuildSession();
     wireEvents();
     resetForm();
+    var hashCard = /^#card-(.+)$/.exec(window.location.hash || '');
+    var hashCardId = hashCard ? decodeURIComponent(hashCard[1]) : null;
+    if (hashCardId && state.cards.some(function (c) { return c.id === hashCardId; })) {
+      if (ui.filterSearch) ui.filterSearch.value = '';
+      if (ui.filterDeck) ui.filterDeck.value = '';
+    }
     renderAll();
+    if (hashCardId) {
+      var cardEl = byId('card-' + hashCardId);
+      if (cardEl) {
+        cardEl.scrollIntoView({ block: 'center' });
+      } else if (typeof announce === 'function') {
+        announce('Không tìm thấy thẻ này (có thể đã bị xóa).');
+      }
+    }
   }
 
   if (document.readyState === 'loading') {

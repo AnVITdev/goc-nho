@@ -1,0 +1,22 @@
+ĐỢT 10 — Ngoại tuyến và dữ liệu
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Kiểm kê dữ liệu thực tế sau các đợt trước. Chỉ cache tài nguyên tĩnh cùng nguồn đã cho phép. Không cache dữ liệu riêng tư trong service worker. Không thêm backend hay tài khoản.
+
+10.1 PWA có manifest và biểu tượng riêng
+10.2 Mở các công cụ cốt lõi khi ngoại tuyến sau lần tải đầu
+10.3 Hiển thị trạng thái và phạm vi khả dụng offline
+10.4 Thông báo phiên bản mới với cập nhật chủ động
+10.5 Xuất sao lưu JSON có phiên bản
+10.6 Chọn module để sao lưu
+10.7 Xem trước nội dung và lỗi trước khi nhập
+10.8 Gộp bản sao lưu theo ID với xử lý xung đột
+10.9 Khôi phục nguyên trạng nếu nhập lỗi giữa chừng
+10.10 Thống kê dung lượng theo module
+10.11 Thùng rác dùng chung cho bản ghi hỗ trợ khôi phục
+10.12 Trung tâm chẩn đoán dữ liệu hỏng và tải bản gốc
+
+Kịch bản nghiệm thu bắt buộc
+Thử offline qua localhost, nâng phiên bản khi đang có bản nháp, xuất rồi nhập trên hồ sơ trống, dữ liệu sai schema, hết quota giữa lần nhập. Không báo thành công nếu rollback lỗi. Ghi rõ giới hạn trình duyệt.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

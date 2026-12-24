@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Thói Quen — Chuỗi có nghỉ, nhật ký và mục tiêu tuần</title>
+  <meta name="description" content="Theo dõi thói quen theo ngày tùy chọn, bản đồ nhiệt, nhật ký riêng tư và mục tiêu dài hạn.">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="../suite.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"><meta name="theme-color" content="#142f49"></head>
+<body>
+<nav class="suite" aria-label="Các ứng dụng">
+  <a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html">Nhịp Học</a><a href="../the-nho/index.html">Thẻ Nhớ</a><a href="../gpa-la-ban/index.html">GPA La Bàn</a><a href="../so-thu-chi/index.html">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html">Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="index.html" aria-current="page">Thói Quen</a>
+<a href="../tien-ich/index.html">Hộp Tiện Ích</a></nav>
+<a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <div class="brand__text">
+      <h1 class="brand__name">Thói Quen</h1>
+      <p class="brand__tagline">Đều đặn theo nhịp của bạn — ngày nghỉ cũng được tính là tôn trọng lịch.</p>
+    </div>
+    <p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="card sheet" aria-labelledby="today-title">
+    <div class="section-head-row">
+      <h2 class="section-title" id="today-title">Hôm nay</h2>
+      <div class="field field--day">
+        <label for="selected-day">Ngày đang xem</label>
+        <input type="date" id="selected-day">
+      </div>
+    </div>
+    <p class="selected-label" id="selected-day-label"></p>
+
+    <h3 class="panel-title">Chuỗi buổi sáng</h3>
+    <ul class="habit-list" id="routine-morning"></ul>
+    <h3 class="panel-title">Chuỗi buổi tối</h3>
+    <ul class="habit-list" id="routine-evening"></ul>
+    <h3 class="panel-title">Cả ngày</h3>
+    <ul class="habit-list" id="routine-any"></ul>
+    <p class="list-empty" id="habit-empty">Chưa có thói quen nào. Tạo thói quen đầu tiên ở biểu mẫu bên dưới.</p>
+
+    <h3 class="panel-title">Thói quen đã tạm dừng</h3>
+    <ul class="habit-list" id="paused-list"></ul>
+    <p class="list-empty" id="paused-empty">Không có thói quen nào đang tạm dừng.</p>
+  </section>
+
+  <section class="card sheet" aria-labelledby="new-habit-title">
+    <h2 class="section-title" id="new-habit-title">Thêm thói quen</h2>
+    <form id="habit-form" novalidate>
+      <div class="form-row">
+        <div class="field field--grow">
+          <label for="habit-name">Tên thói quen</label>
+          <input type="text" id="habit-name" maxlength="60" placeholder="VD: Đọc sách 20 phút" autocomplete="off" aria-describedby="habit-error">
+        </div>
+        <div class="field">
+          <label for="habit-group">Khung giờ</label>
+          <select id="habit-group">
+            <option value="any">Cả ngày</option>
+            <option value="morning">Buổi sáng</option>
+            <option value="evening">Buổi tối</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="habit-kind">Loại</label>
+          <select id="habit-kind">
+            <option value="check">Đánh dấu đã làm</option>
+            <option value="count">Theo số lượng</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" id="habit-count-row" hidden>
+        <div class="field">
+          <label for="habit-unit">Đơn vị</label>
+          <input type="text" id="habit-unit" maxlength="20" placeholder="ly, phút, trang…" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="habit-target">Số lượng mỗi lần</label>
+          <input type="number" id="habit-target" min="1" step="1" value="1">
+        </div>
+      </div>
+      <fieldset class="weekday-field">
+        <legend>Ngày trong tuần (bỏ trống = hằng ngày)</legend>
+        <div class="weekday-checks" id="habit-days"></div>
+      </fieldset>
+      <div class="form-row">
+        <div class="field">
+          <label for="habit-weekly">Mục tiêu số lần mỗi tuần (0 = theo lịch)</label>
+          <input type="number" id="habit-weekly" min="0" max="7" step="1" value="0">
+        </div>
+        <button type="submit" class="btn btn--primary">Thêm thói quen</button>
+      </div>
+      <p class="form-error" id="habit-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="card sheet" aria-labelledby="heatmap-title">
+    <div class="section-head-row">
+      <h2 class="section-title" id="heatmap-title">Bản đồ nhiệt</h2>
+      <div class="cal-nav">
+        <button type="button" class="btn btn--ghost btn--small" id="heatmap-prev">← Tháng trước</button>
+        <span id="heatmap-label" class="cal-label"></span>
+        <button type="button" class="btn btn--ghost btn--small" id="heatmap-next">Tháng sau →</button>
+      </div>
+    </div>
+    <div class="heatmap-grid" id="heatmap-grid" aria-label="Bản đồ nhiệt thói quen theo tháng"></div>
+    <p class="heat-legend">Ít <span class="heat-cell level-0"></span><span class="heat-cell level-1"></span><span class="heat-cell level-2"></span><span class="heat-cell level-3"></span><span class="heat-cell level-4"></span> Nhiều · Bấm vào một ngày để xem và sửa ngày đó</p>
+  </section>
+
+  <section class="card sheet" aria-labelledby="eye-title">
+    <h2 class="section-title" id="eye-title">Nghỉ mắt 20–20–20</h2>
+    <p class="card__lead">Làm việc một khoảng rồi nghỉ mắt ngắn. Chu kỳ hoàn thành hôm nay: <strong id="eye-cycles">0</strong>.</p>
+    <div class="eye-display" id="eye-display">20:00</div>
+    <p class="eye-phase" id="eye-phase">Sẵn sàng</p>
+    <div class="form-row">
+      <div class="field">
+        <label for="eye-work">Phút làm việc</label>
+        <input type="number" id="eye-work" min="1" max="180" step="1" value="20">
+      </div>
+      <div class="field">
+        <label for="eye-rest">Giây nghỉ mắt</label>
+        <input type="number" id="eye-rest" min="5" max="600" step="5" value="20">
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-eye-toggle">Bắt đầu</button>
+      <button type="button" class="btn btn--ghost" id="btn-eye-reset">Đặt lại</button>
+    </div>
+    <p class="form-error" id="eye-error" role="alert"></p>
+  </section>
+
+  <section class="card sheet" aria-labelledby="journal-title">
+    <h2 class="section-title" id="journal-title">Nhật ký ngày</h2>
+    <p class="card__lead">Nhật ký chỉ lưu trong ứng dụng này, không hiện trong tìm kiếm chung.</p>
+    <div class="field">
+      <span class="field-label" id="mood-label">Tâm trạng (tùy chọn)</span>
+      <div class="mood-row" id="mood-row" role="group" aria-labelledby="mood-label"></div>
+    </div>
+    <div id="journal-answers"></div>
+    <div class="editor-actions">
+      <button type="button" class="btn btn--primary" id="btn-journal-save">Lưu nhật ký ngày</button>
+    </div>
+    <p class="card-status" id="journal-status" aria-live="polite"></p>
+  </section>
+
+  <section class="card sheet" aria-labelledby="summary-title">
+    <h2 class="section-title" id="summary-title">Tổng kết tuần</h2>
+    <p class="list-summary" id="summary-label"></p>
+    <p class="summary-total" id="summary-total"></p>
+    <p class="summary-study" id="summary-study"></p>
+    <ul class="habit-list" id="summary-list"></ul>
+    <div class="editor-actions">
+      <button type="button" class="btn btn--primary" id="btn-generate-plan">Tạo kế hoạch tuần sau từ việc dang dở</button>
+    </div>
+    <p class="card-status" id="plan-status" aria-live="polite"></p>
+    <h3 class="panel-title">Kế hoạch tuần sau</h3>
+    <ul class="habit-list" id="next-plan-list"></ul>
+    <p class="list-empty" id="next-plan-empty">Chưa có mục nào. Bấm nút trên để gom việc còn dang dở sang tuần sau (tạo lại không sinh bản sao).</p>
+  </section>
+
+  <section class="card sheet" aria-labelledby="goals-title">
+    <h2 class="section-title" id="goals-title">Mục tiêu dài hạn</h2>
+    <form id="goal-form" novalidate>
+      <div class="form-row">
+        <div class="field field--grow">
+          <label for="goal-title">Tên mục tiêu</label>
+          <input type="text" id="goal-title" maxlength="80" placeholder="VD: Đọc 12 cuốn sách" autocomplete="off" aria-describedby="goal-error">
+        </div>
+        <div class="field">
+          <label for="goal-deadline">Hạn chót (tùy chọn)</label>
+          <input type="date" id="goal-deadline">
+        </div>
+        <button type="submit" class="btn btn--primary">Thêm mục tiêu</button>
+      </div>
+      <p class="form-error" id="goal-error" role="alert"></p>
+    </form>
+    <ul class="habit-list" id="goal-list"></ul>
+    <p class="list-empty" id="goal-empty">Chưa có mục tiêu dài hạn nào.</p>
+  </section>
+</main>
+
+<footer class="wrap footer">
+  <p>Thói Quen · Dữ liệu chỉ lưu trong trình duyệt của bạn, nhật ký không gửi đi đâu.</p>
+</footer>
+
+<p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+<noscript><p class="wrap noscript">Thói Quen cần JavaScript để ghi nhận hằng ngày. Hãy bật JavaScript rồi tải lại trang.</p></noscript>
+
+<script src="assets/js/core.js"></script>
+<script src="../nhip-hoc/assets/js/core.js"></script>
+<script src="../shared-trash.js"></script>
+  <script src="assets/js/app.js"></script>
+<script src="../quick-create.js"></script>
+<script src="../register-sw.js"></script></body>
+</html>

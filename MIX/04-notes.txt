@@ -1,0 +1,22 @@
+ĐỢT 04 — Ghi chú và trí nhớ
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Dùng TheNhoCore cho lịch ôn. Chỉ hỗ trợ tập con Markdown an toàn, không thực thi HTML người dùng. Liên kết bằng ID thay vì tiêu đề.
+
+04.1 Sổ ghi chú theo môn
+04.2 Soạn Markdown có xem trước
+04.3 Tự lưu và phục hồi bản nháp
+04.4 Lịch sử phiên bản có khôi phục
+04.5 Liên kết hai chiều giữa ghi chú
+04.6 Tìm toàn văn không dấu
+04.7 Nhãn và bộ lọc đã lưu
+04.8 Tạo thẻ từ đoạn chọn
+04.9 Thẻ điền khuyết
+04.10 Nhập thẻ CSV có xem trước và phát hiện trùng
+04.11 Chế độ thi thử đảo câu có chấm điểm
+04.12 Danh sách câu hay sai để luyện lại
+
+Kịch bản nghiệm thu bắt buộc
+Viết ghi chú, tạo thẻ, thi thử, luyện câu sai và mở lại nguồn. Thử CSV có dấu phẩy, xuống dòng, HTML độc hại. Thi thử không tự đổi lịch ôn.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

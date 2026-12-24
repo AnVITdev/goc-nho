@@ -10,8 +10,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-<link rel="stylesheet" href="../suite.css"></head>
-<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" aria-current="page">Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a></nav>
+<link rel="stylesheet" href="../suite.css"><link rel="manifest" href="../manifest.webmanifest"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" aria-current="page">Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a></nav>
   <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
 
   <header class="topbar">
@@ -38,7 +38,7 @@
   <main id="main" class="wrap layout" tabindex="-1">
     <!-- ĐỒNG HỒ -->
     <div class="col col--timer">
-      <section class="card timer-card" aria-labelledby="timer-title">
+      <section class="card timer-card" id="timer-card" aria-labelledby="timer-title">
         <div class="timer-card__head">
           <h2 class="section-title" id="timer-title">Đồng hồ tập trung</h2>
           <span class="chip chip--status" id="timer-status-chip" data-tone="neutral">Sẵn sàng</span>
@@ -73,6 +73,44 @@
           <button type="button" class="btn btn--primary btn--start" id="btn-start-toggle">Bắt đầu</button>
           <button type="button" class="btn btn--ghost" id="btn-reset-timer">Đặt lại</button>
           <button type="button" class="btn btn--ghost" id="btn-skip-phase">Bỏ qua phần này</button>
+        </div>
+
+        <div class="countdown-row">
+          <label for="countdown-minutes">Đếm xuôi (phút)</label>
+          <input type="number" id="countdown-minutes" min="1" max="480" step="1" inputmode="numeric" value="50">
+          <button type="button" class="btn btn--small" id="btn-countdown-start">Đặt &amp; bắt đầu đếm xuôi</button>
+          <p class="form-error" id="countdown-error" role="alert"></p>
+        </div>
+
+        <div class="preset-row">
+          <h3 class="subsection-title">Mẫu Pomodoro theo môn</h3>
+          <div class="preset-form">
+            <label>Tên môn
+              <input type="text" id="preset-subject" list="preset-subjects" maxlength="80" placeholder="VD: Giải tích" autocomplete="off">
+            </label>
+            <datalist id="preset-subjects"></datalist>
+            <label>Tập trung <input type="number" id="preset-focus" min="1" max="120" step="1" value="25"></label>
+            <label>Nghỉ ngắn <input type="number" id="preset-short" min="1" max="120" step="1" value="5"></label>
+            <label>Nghỉ dài <input type="number" id="preset-long" min="1" max="120" step="1" value="15"></label>
+            <button type="button" class="btn btn--small" id="btn-preset-save">Lưu mẫu</button>
+          </div>
+          <div class="preset-apply">
+            <label for="preset-select">Mẫu đã lưu</label>
+            <select id="preset-select"></select>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-preset-apply">Áp dụng mẫu</button>
+          </div>
+          <p class="list-summary" id="preset-status"></p>
+        </div>
+
+        <div class="focus-strip">
+          <button type="button" class="btn btn--ghost btn--small" id="btn-focus-mode" aria-pressed="false">Chế độ tập trung: ghép ghi chú với đồng hồ</button>
+          <div id="focus-panel" hidden>
+            <div class="field">
+              <label for="focus-note-select">Ghi chú bên cạnh đồng hồ</label>
+              <select id="focus-note-select"><option value="">— Chọn ghi chú —</option></select>
+            </div>
+            <div class="focus-note-preview" id="focus-note-preview">Chọn một ghi chú để xem cạnh đồng hồ khi học.</div>
+          </div>
         </div>
 
         <form class="settings-form" id="settings-form" novalidate>
@@ -144,6 +182,101 @@
         <p class="list-summary" id="task-summary"></p>
       </section>
 
+      <section class="card sheet" aria-labelledby="planner-title">
+        <h2 class="section-title" id="planner-title">Kế hoạch</h2>
+        <p class="form-error" id="planner-error" role="alert"></p>
+
+        <h3 class="planner-subtitle">Dự án</h3>
+        <form class="planner-form" id="project-form" novalidate>
+          <label>Tên dự án <input type="text" id="project-name" maxlength="40" placeholder="VD: Học kỳ 1" autocomplete="off"></label>
+          <label>Màu <input type="color" id="project-color" value="#2563eb"></label>
+          <button type="submit" class="btn btn--primary btn--small">Tạo dự án</button>
+        </form>
+        <ul class="planner-list" id="project-list" aria-label="Danh sách dự án"></ul>
+        <p class="list-empty" id="project-empty">Chưa có dự án nào. Tạo dự án để nhóm việc theo màu.</p>
+
+        <h3 class="planner-subtitle">Thời khóa biểu theo học kỳ</h3>
+        <form class="planner-form" id="semester-form" novalidate>
+          <label>Tên môn <input type="text" id="semester-name" maxlength="120" placeholder="VD: Giải tích — lớp sáng" autocomplete="off"></label>
+          <label>Thứ
+            <select id="semester-weekday">
+              <option value="1">Thứ 2</option>
+              <option value="2">Thứ 3</option>
+              <option value="3">Thứ 4</option>
+              <option value="4">Thứ 5</option>
+              <option value="5">Thứ 6</option>
+              <option value="6">Thứ 7</option>
+              <option value="7">Chủ nhật</option>
+            </select>
+          </label>
+          <label>Bắt đầu <input type="time" id="semester-start"></label>
+          <label>Kết thúc <input type="time" id="semester-end"></label>
+          <label>Đến ngày <input type="date" id="semester-until"></label>
+          <label>Số phiên ước lượng
+            <select id="semester-estimate">
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option selected>8</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn--primary btn--small">Tạo môn định kỳ hằng tuần</button>
+        </form>
+        <p class="form-error" id="semester-error" role="alert"></p>
+        <ul class="planner-list" id="semester-list" aria-label="Danh sách môn định kỳ"></ul>
+
+        <h3 class="planner-subtitle">Hộp thư chưa xếp lịch</h3>
+        <ul class="planner-list" id="planner-inbox" aria-label="Việc chưa xếp lịch"></ul>
+        <p class="list-empty" id="planner-inbox-empty">Hộp thư trống — mọi việc đang học đã có lịch hoặc đã xong.</p>
+
+        <h3 class="planner-subtitle">Việc đã xếp lịch</h3>
+        <ul class="planner-list" id="planner-scheduled" aria-label="Việc đã xếp lịch"></ul>
+        <p class="list-empty" id="planner-scheduled-empty">Chưa việc nào được xếp lịch. Điền ngày ở hộp thư bên trên để xếp lịch.</p>
+
+        <h3 class="planner-subtitle">Bảng việc</h3>
+        <div class="kanban" id="kanban">
+          <div class="kanban__col" data-status="todo">
+            <h4>Việc cần làm</h4>
+            <ul class="planner-list" id="kanban-todo"></ul>
+          </div>
+          <div class="kanban__col" data-status="doing">
+            <h4>Đang làm</h4>
+            <ul class="planner-list" id="kanban-doing"></ul>
+          </div>
+          <div class="kanban__col" data-status="done">
+            <h4>Đã xong</h4>
+            <ul class="planner-list" id="kanban-done"></ul>
+          </div>
+        </div>
+        <p class="list-summary">Chuyển cột bằng nút trên từng thẻ (bàn phím dùng Tab + Enter) hoặc kéo thẻ sang cột khác.</p>
+
+        <h3 class="planner-subtitle">Lịch tháng</h3>
+        <div class="cal-nav">
+          <button type="button" class="btn btn--ghost btn--small" id="cal-prev">← Tháng trước</button>
+          <span id="cal-label" class="cal-label"></span>
+          <button type="button" class="btn btn--ghost btn--small" id="cal-next">Tháng sau →</button>
+          <button type="button" class="btn btn--small" id="cal-today">Hôm nay</button>
+        </div>
+        <div class="cal-grid" id="cal-grid" aria-label="Lịch tháng"></div>
+        <div class="day-detail">
+          <h4 id="day-detail-title">Chọn một ngày để xem chi tiết</h4>
+          <p class="list-empty" id="day-detail-empty">Ngày này chưa có việc nào.</p>
+          <ul class="planner-list" id="day-detail-list" aria-label="Việc trong ngày đã chọn"></ul>
+        </div>
+
+        <h3 class="planner-subtitle">Lịch tuần theo khung giờ</h3>
+        <div class="cal-nav">
+          <button type="button" class="btn btn--ghost btn--small" id="week-prev">← Tuần trước</button>
+          <span id="week-label" class="cal-label"></span>
+          <button type="button" class="btn btn--ghost btn--small" id="week-next">Tuần sau →</button>
+          <button type="button" class="btn btn--small" id="week-today">Tuần này</button>
+        </div>
+        <div class="week-grid" id="week-grid" aria-label="Lịch tuần theo khung giờ"></div>
+
+        <p class="planner-export">
+          <button type="button" class="btn btn--primary" id="btn-export-ics">Xuất lịch ICS</button>
+          <span id="ics-status" class="list-summary"></span>
+        </p>
+      </section>
+
       <section class="card sheet" aria-labelledby="history-title">
         <h2 class="section-title" id="history-title">Phiên tập trung gần đây</h2>
         <ul class="history-list" id="history-list" aria-label="Lịch sử phiên tập trung"></ul>
@@ -172,6 +305,9 @@
   </noscript>
 
   <script src="assets/js/core.js"></script>
+  <script src="../ghi-chu/assets/js/core.js"></script>
+  <script src="../shared-trash.js"></script>
   <script src="assets/js/app.js"></script>
-</body>
+<script src="../quick-create.js"></script>
+<script src="../register-sw.js"></script></body>
 </html>

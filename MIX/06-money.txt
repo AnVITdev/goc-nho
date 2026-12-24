@@ -1,0 +1,22 @@
+ĐỢT 06 — Thu chi cá nhân
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Dùng SoThuChiCore, số tiền VND nguyên. Giữ tất cả giao dịch v1. Tách chuyển nội bộ khỏi thu chi. Mọi gợi ý tạo giao dịch đều cần người dùng xác nhận.
+
+06.1 Nhiều ví có số dư ban đầu
+06.2 Chuyển tiền giữa ví
+06.3 Hạn mức theo danh mục
+06.4 Khoản định kỳ có hàng chờ xác nhận
+06.5 Lịch hóa đơn sắp đến hạn
+06.6 Mục tiêu tiết kiệm theo tiến độ
+06.7 Chia một giao dịch cho nhiều nhóm
+06.8 Chia chi phí nhóm và tính phần mỗi người
+06.9 Tìm kiếm và lọc giao dịch nhiều điều kiện
+06.10 So sánh dòng tiền các tháng
+06.11 Nhập CSV ánh xạ cột và chống trùng
+06.12 Hoàn tác thao tác xóa giao dịch
+
+Kịch bản nghiệm thu bắt buộc
+Chuyển giữa hai ví rồi đối chiếu tổng, chia số tiền lẻ, nhập cùng CSV hai lần, xác nhận hóa đơn ở hai tab. Ẩn dữ liệu trong chế độ riêng tư, không dùng dữ liệu thật.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

@@ -1,0 +1,22 @@
+ĐỢT 05 — Sinh hoạt và thói quen
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Dùng chung lịch và widget. Không ép chuỗi thành tích. Cho phép tạm nghỉ và chỉnh lịch sử. Dữ liệu nhật ký riêng tư mặc định.
+
+05.1 Thói quen theo ngày tùy chọn
+05.2 Mục tiêu theo số lần mỗi tuần
+05.3 Theo dõi thói quen dạng số lượng
+05.4 Chuỗi hoạt động có ngày nghỉ
+05.5 Bản đồ nhiệt theo tháng
+05.6 Chuỗi việc buổi sáng và tối
+05.7 Bộ đếm thời gian nghỉ mắt
+05.8 Nhật ký ngày có mẫu câu hỏi
+05.9 Ghi nhận tâm trạng tùy chọn
+05.10 Mục tiêu dài hạn có cột mốc
+05.11 Tổng kết tuần tự gom việc và giờ học
+05.12 Kế hoạch tuần sau từ việc còn dang dở
+
+Kịch bản nghiệm thu bắt buộc
+Tạo thói quen thứ 2, 4, 6 rồi nghỉ một tuần, sửa ngày cũ, kiểm tra giao tháng. Chuyển việc hai lần không sinh bản sao. Nhật ký không hiện trong tìm kiếm chung.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

@@ -1,0 +1,22 @@
+ĐỢT 03 — Học tập và thi cử
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Liên kết môn, lịch, phiên và GPA bằng ID. Tận dụng GpaCore.analyze và NhipHocCore, giữ kết quả GPA cũ với dữ liệu v1.
+
+03.1 Hồ sơ môn học theo học kỳ
+03.2 Điểm thành phần có trọng số
+03.3 Tính điểm thi tối thiểu cần đạt
+03.4 So sánh nhiều kịch bản GPA đã lưu
+03.5 Đồ thị GPA qua học kỳ
+03.6 Đếm ngược kỳ thi
+03.7 Chia chương cần ôn thành lịch học trước thi
+03.8 Mục tiêu phút học theo môn
+03.9 Đồng hồ đếm xuôi
+03.10 Mẫu Pomodoro theo môn
+03.11 Khôi phục phiên đang chạy sau reload
+03.12 Báo cáo thời gian dự kiến so với thực học
+
+Kịch bản nghiệm thu bắt buộc
+Tạo môn, nhập điểm, thử mục tiêu bất khả thi, lên lịch thi và học. Test trọng số thiếu hoặc thừa, reload giữa phiên, hai tab không ghi trùng, không sửa học bạ khi mô phỏng.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

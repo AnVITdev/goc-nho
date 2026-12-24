@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Góc nhỏ">
+  <rect width="512" height="512" rx="112" fill="#142f49"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
+  <g stroke="#f28c5a" stroke-width="44" stroke-linecap="round">
+    <line x1="256" y1="118" x2="256" y2="394"/>
+    <line x1="136" y1="187" x2="376" y2="325"/>
+    <line x1="376" y1="187" x2="136" y2="325"/>
+  </g>
+  <circle cx="256" cy="256" r="30" fill="#faf8f1"/>
+  <circle cx="112" cy="404" r="14" fill="#faf8f1" opacity="0.85"/>
+  <circle cx="404" cy="108" r="10" fill="#faf8f1" opacity="0.65"/>
+</svg>

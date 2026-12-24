@@ -43,6 +43,60 @@
     recipeRequired: 'Hãy chọn một món trong kho công thức.'
   };
 
+  var UNIT_ALIASES = {
+    g: { dimension: 'mass', factor: 1, base: 'g' },
+    gam: { dimension: 'mass', factor: 1, base: 'g' },
+    gram: { dimension: 'mass', factor: 1, base: 'g' },
+    kg: { dimension: 'mass', factor: 1000, base: 'g' },
+    kilogam: { dimension: 'mass', factor: 1000, base: 'g' },
+    ki: { dimension: 'mass', factor: 1000, base: 'g' },
+    lang: { dimension: 'mass', factor: 100, base: 'g' },
+    'lạng': { dimension: 'mass', factor: 100, base: 'g' },
+    ml: { dimension: 'volume', factor: 1, base: 'ml' },
+    mililit: { dimension: 'volume', factor: 1, base: 'ml' },
+    l: { dimension: 'volume', factor: 1000, base: 'ml' },
+    lit: { dimension: 'volume', factor: 1000, base: 'ml' },
+    'lít': { dimension: 'volume', factor: 1000, base: 'ml' },
+    'qua': { dimension: 'count', factor: 1, base: 'quả' },
+    'quả': { dimension: 'count', factor: 1, base: 'quả' },
+    'cai': { dimension: 'count', factor: 1, base: 'quả' },
+    'cái': { dimension: 'count', factor: 1, base: 'quả' },
+    'trai': { dimension: 'count', factor: 1, base: 'quả' },
+    'trái': { dimension: 'count', factor: 1, base: 'quả' }
+  };
+
+  function foldUnitText(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/đ/g, 'd')
+      .trim();
+  }
+
+  /**
+   * Chuẩn hóa đơn vị: quy về đơn vị gốc theo chiều đo (g cho khối lượng,
+   * ml cho thể tích). Không bao giờ quy đổi thể tích thành khối lượng.
+   */
+  function normalizeUnit(unit) {
+    var raw = typeof unit === 'string' ? unit.trim() : '';
+    if (!raw) return { unit: '', dimension: 'other', factor: 1, base: '' };
+    var folded = foldUnitText(raw);
+    var spec = UNIT_ALIASES[folded] || UNIT_ALIASES[raw.toLowerCase()];
+    if (spec) return { unit: spec.base, dimension: spec.dimension, factor: spec.factor, base: spec.base };
+    return { unit: raw, dimension: 'other', factor: 1, base: raw };
+  }
+
+  function convertAmount(amount, unit) {
+    var spec = normalizeUnit(unit);
+    return {
+      amount: round2(Number(amount) * spec.factor),
+      unit: spec.base,
+      dimension: spec.dimension,
+      factor: spec.factor
+    };
+  }
+
   /* ---------- Ngày tháng ---------- */
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -304,6 +358,23 @@
     };
   }
 
+  function cleanDeductions(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.slice(0, 100).forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      var amount = Number(d.amount);
+      if (!isFinite(amount) || amount <= 0) return;
+      out.push({
+        pantryId: typeof d.pantryId === 'string' ? d.pantryId : '',
+        name: typeof d.name === 'string' ? d.name : '',
+        unit: typeof d.unit === 'string' ? d.unit : '',
+        amount: round2(amount)
+      });
+    });
+    return out;
+  }
+
   function cleanPlanEntry(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var res = validatePlanEntry(raw);
@@ -312,7 +383,10 @@
       id: typeof raw.id === 'string' ? raw.id : '',
       date: res.value.date,
       recipeId: res.value.recipeId,
-      servings: res.value.servings
+      servings: res.value.servings,
+      cooked: raw.cooked === true,
+      deductions: cleanDeductions(raw.deductions),
+      cookNote: typeof raw.cookNote === 'string' ? raw.cookNote.slice(0, 200) : ''
     };
   }
 
@@ -320,7 +394,21 @@
     var out = {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
     Object.keys(raw).forEach(function (k) {
-      if (typeof k === 'string' && k.length <= 200 && raw[k] === true) out[k] = true;
+      if (typeof k !== 'string' || k.length > 200 || raw[k] !== true) return;
+      out[k] = true;
+      // Chuyển khóa cũ (đơn vị kg/lít...) sang khóa đơn vị gốc khi đọc được.
+      var firstBar = k.indexOf('|');
+      if (firstBar > 0) {
+        var monday = k.slice(0, firstBar);
+        var rest = k.slice(firstBar + 1);
+        var lastBar = rest.lastIndexOf('|');
+        if (isValidDay(monday) && lastBar > 0) {
+          var ingName = rest.slice(0, lastBar);
+          var ingUnit = rest.slice(lastBar + 1);
+          var migrated = boughtKey(monday, ingredientKey(ingName, ingUnit));
+          if (migrated && migrated !== k) out[migrated] = true;
+        }
+      }
     });
     return out;
   }
@@ -344,14 +432,21 @@
       recipes: recipes,
       plan: plan,
       bought: cleanBought(raw.bought),
-      viewedMonday: isValidDay(raw.viewedMonday) ? mondayOf(raw.viewedMonday) : null
+      viewedMonday: isValidDay(raw.viewedMonday) ? mondayOf(raw.viewedMonday) : null,
+      pantry: cleanPantry(raw.pantry),
+      priceBook: cleanPriceBook(raw.priceBook),
+      menuTemplates: cleanMenuTemplates(raw.menuTemplates),
+      storeAreas: cleanStoreAreas(raw.storeAreas),
+      checkouts: cleanCheckouts(raw.checkouts),
+      expenseDrafts: cleanExpenseDrafts(raw.expenseDrafts)
     };
   }
 
   /* ---------- Danh sách đi chợ ---------- */
 
   function ingredientKey(name, unit) {
-    return String(name || '').trim().toLowerCase() + '|' + String(unit || '').trim().toLowerCase();
+    var spec = normalizeUnit(unit);
+    return String(name || '').trim().toLowerCase() + '|' + spec.base.toLowerCase();
   }
 
   /**
@@ -370,11 +465,15 @@
       (recipe.ingredients || []).forEach(function (ing) {
         var key = ingredientKey(ing.name, ing.unit);
         var scaled = scaleAmount(ing.amount, recipe.servings, entry.servings);
+        var converted = convertAmount(scaled, ing.unit);
         if (!map[key]) {
-          map[key] = { key: key, name: ing.name, unit: ing.unit || '', amount: 0, entries: 0 };
+          map[key] = {
+            key: key, name: ing.name, unit: converted.unit,
+            dimension: converted.dimension, amount: 0, entries: 0
+          };
           order.push(key);
         }
-        map[key].amount = round2(map[key].amount + scaled);
+        map[key].amount = round2(map[key].amount + converted.amount);
         map[key].entries += 1;
       });
     });
@@ -385,6 +484,503 @@
 
   function boughtKey(mondayStr, ingKey) {
     return mondayOf(mondayStr) + '|' + ingKey;
+  }
+
+  /* ---------- Kho nguyên liệu, giá, mẫu thực đơn, chốt mua, đã nấu ---------- */
+
+  function cleanPantryItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var name = typeof raw.name === 'string' ? raw.name.trim() : '';
+    if (!name || name.length > ING_NAME_MAX) return null;
+    var amount = Number(raw.amount);
+    if (!isFinite(amount) || amount <= 0) return null;
+    var spec = normalizeUnit(raw.unit);
+    return {
+      id: typeof raw.id === 'string' ? raw.id : '',
+      name: name,
+      amount: round2(amount * spec.factor),
+      unit: spec.base,
+      dimension: spec.dimension,
+      expiresDay: isValidDay(raw.expiresDay) ? raw.expiresDay : null,
+      createdDay: isValidDay(raw.createdDay) ? raw.createdDay : null
+    };
+  }
+
+  function cleanPantry(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    var seen = {};
+    list.slice(0, 500).forEach(function (raw) {
+      var item = cleanPantryItem(raw);
+      if (!item) return;
+      if (item.id && seen[item.id]) return;
+      if (item.id) seen[item.id] = true;
+      out.push(item);
+    });
+    return out;
+  }
+
+  function validatePantryInput(input) {
+    input = input || {};
+    var errors = {};
+    var name = typeof input.name === 'string' ? input.name.trim() : '';
+    if (!name) errors.name = MESSAGES.nameRequired;
+    else if (name.length > ING_NAME_MAX) errors.name = MESSAGES.ingredientNameTooLong;
+    var amount = parseAmountNumber(input.amount);
+    if (!isFinite(amount) || amount <= 0 || amount > ING_AMOUNT_MAX) {
+      errors.amount = MESSAGES.ingredientAmountInvalid;
+    }
+    var unit = typeof input.unit === 'string' ? input.unit.trim() : '';
+    if (unit.length > ING_UNIT_MAX) errors.unit = MESSAGES.ingredientUnitTooLong;
+    var expiresDay = null;
+    if (input.expiresDay) {
+      if (!isValidDay(input.expiresDay)) errors.expiresDay = MESSAGES.dateInvalid;
+      else expiresDay = input.expiresDay;
+    }
+    var ok = Object.keys(errors).length === 0;
+    var converted = ok ? convertAmount(amount, unit) : null;
+    return {
+      ok: ok,
+      errors: errors,
+      value: ok ? {
+        name: name, amount: converted.amount, unit: converted.unit,
+        dimension: converted.dimension, expiresDay: expiresDay
+      } : null
+    };
+  }
+
+  function isExpired(item, today) {
+    return !!(item && item.expiresDay && today && item.expiresDay < today);
+  }
+
+  function availableByIngredient(pantry, today) {
+    var todayStr = isValidDay(today) ? today : todayString();
+    var map = {};
+    (Array.isArray(pantry) ? pantry : []).forEach(function (item) {
+      if (!item || !(item.amount > 0) || isExpired(item, todayStr)) return;
+      var key = ingredientKey(item.name, item.unit);
+      if (!map[key]) {
+        map[key] = { key: key, name: item.name, unit: item.unit, dimension: item.dimension, amount: 0 };
+      }
+      map[key].amount = round2(map[key].amount + item.amount);
+    });
+    return map;
+  }
+
+  function pantryWarnings(pantry, today, daysAhead) {
+    var todayStr = isValidDay(today) ? today : todayString();
+    var limit = addDays(todayStr, isFinite(Number(daysAhead)) ? Number(daysAhead) : 7);
+    var expired = [];
+    var expiringSoon = [];
+    (Array.isArray(pantry) ? pantry : []).forEach(function (item) {
+      if (!item.expiresDay) return;
+      if (item.expiresDay < todayStr) expired.push(item);
+      else if (item.expiresDay <= limit) expiringSoon.push(item);
+    });
+    return { expired: expired, expiringSoon: expiringSoon };
+  }
+
+  function suggestRecipes(recipes, pantry, today) {
+    var available = availableByIngredient(pantry, today);
+    var rows = (Array.isArray(recipes) ? recipes : []).map(function (recipe) {
+      var missing = [];
+      var have = 0;
+      (recipe.ingredients || []).forEach(function (ing) {
+        var required = convertAmount(ing.amount, ing.unit);
+        var key = ingredientKey(ing.name, ing.unit);
+        var stock = available[key] ? available[key].amount : 0;
+        if (stock >= required.amount - 1e-9) {
+          have += 1;
+        } else {
+          missing.push({
+            name: ing.name, unit: required.unit,
+            need: round2(required.amount - stock), required: required.amount, available: stock
+          });
+        }
+      });
+      return {
+        recipeId: recipe.id,
+        name: recipe.name,
+        minutes: recipe.minutes,
+        have: have,
+        total: (recipe.ingredients || []).length,
+        missing: missing
+      };
+    });
+    rows.sort(function (a, b) {
+      if (a.missing.length !== b.missing.length) return a.missing.length - b.missing.length;
+      return a.name.localeCompare(b.name, 'vi');
+    });
+    return rows;
+  }
+
+  function filterRecipes(recipes, filter) {
+    filter = filter || {};
+    var q = foldUnitText(filter.query || '');
+    var maxMinutes = Number(filter.maxMinutes);
+    var excludes = (Array.isArray(filter.excludeIngredients) ? filter.excludeIngredients : [])
+      .map(function (s) { return foldUnitText(s); })
+      .filter(Boolean);
+    return (Array.isArray(recipes) ? recipes : []).filter(function (recipe) {
+      if (isFinite(maxMinutes) && maxMinutes > 0 && recipe.minutes > maxMinutes) return false;
+      if (q) {
+        var hay = foldUnitText(recipe.name + ' ' + (recipe.ingredients || []).map(function (i) { return i.name; }).join(' '));
+        if (hay.indexOf(q) === -1) return false;
+      }
+      if (excludes.length) {
+        var names = (recipe.ingredients || []).map(function (i) { return foldUnitText(i.name); }).join(' ');
+        for (var i = 0; i < excludes.length; i++) {
+          if (names.indexOf(excludes[i]) !== -1) return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function shoppingMinusPantry(shoppingItems, pantry, today) {
+    var available = availableByIngredient(pantry, today);
+    return (Array.isArray(shoppingItems) ? shoppingItems : []).map(function (item) {
+      var stock = available[item.key] ? available[item.key].amount : 0;
+      var need = round2(Math.max(0, item.amount - stock));
+      return {
+        key: item.key, name: item.name, unit: item.unit, dimension: item.dimension,
+        amount: item.amount, available: stock, need: need, entries: item.entries
+      };
+    }).filter(function (item) { return item.need > 0; });
+  }
+
+  function cleanPriceEntry(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var name = typeof raw.name === 'string' ? raw.name.trim() : '';
+    if (!name || name.length > ING_NAME_MAX) return null;
+    var price = Number(raw.pricePerUnit);
+    if (!isFinite(price) || price < 0) return null;
+    var spec = normalizeUnit(raw.unit);
+    var key = ingredientKey(name, raw.unit);
+    var at = Number(raw.updatedAt);
+    return {
+      key: key,
+      name: name,
+      unit: spec.base,
+      dimension: spec.dimension,
+      pricePerUnit: Math.round(price),
+      updatedAt: isFinite(at) && at > 0 ? at : 0
+    };
+  }
+
+  function cleanPriceBook(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    var seen = {};
+    list.slice(0, 200).forEach(function (raw) {
+      var e = cleanPriceEntry(raw);
+      if (!e || seen[e.key]) return;
+      seen[e.key] = true;
+      out.push(e);
+    });
+    return out;
+  }
+
+  function normalizePriceInput(input) {
+    input = input || {};
+    var errors = {};
+    var name = typeof input.name === 'string' ? input.name.trim() : '';
+    if (!name) errors.name = 'Hãy nhập tên nguyên liệu để lưu giá.';
+    else if (name.length > ING_NAME_MAX) errors.name = MESSAGES.ingredientNameTooLong;
+    var price = Number(String(input.price === undefined ? '' : input.price).replace(/[.,\s]/g, ''));
+    if (!isFinite(price) || price <= 0 || Math.floor(price) !== price || price > MAX_AMOUNT_INT()) {
+      errors.price = 'Giá phải là số nguyên dương (đồng).';
+    }
+    function MAX_AMOUNT_INT() { return 999999999999; }
+    var unit = typeof input.unit === 'string' ? input.unit.trim() : '';
+    if (unit.length > ING_UNIT_MAX) errors.unit = MESSAGES.ingredientUnitTooLong;
+    var ok = Object.keys(errors).length === 0;
+    if (!ok) return { ok: false, errors: errors, value: null };
+    var spec = normalizeUnit(unit);
+    return {
+      ok: true,
+      errors: {},
+      value: {
+        key: ingredientKey(name, unit),
+        name: name,
+        unit: spec.base,
+        dimension: spec.dimension,
+        pricePerUnit: Math.round(price / spec.factor)
+      }
+    };
+  }
+
+  function upsertPrice(book, entry, updatedAt) {
+    var out = cleanPriceBook(book);
+    var clean = cleanPriceEntry(Object.assign({}, entry, { updatedAt: updatedAt }));
+    if (!clean) return out;
+    var replaced = false;
+    out = out.map(function (e) {
+      if (e.key === clean.key) {
+        replaced = true;
+        return clean;
+      }
+      return e;
+    });
+    if (!replaced) out.push(clean);
+    return out.slice(0, 200);
+  }
+
+  function estimateMealCost(planEntries, recipes, priceBook) {
+    var prices = {};
+    cleanPriceBook(priceBook).forEach(function (e) { prices[e.key] = e; });
+    var shopping = aggregateShopping(planEntries, recipes);
+    var lines = shopping.map(function (item) {
+      var price = prices[item.key] || null;
+      return {
+        key: item.key,
+        name: item.name,
+        unit: item.unit,
+        amount: item.amount,
+        pricePerUnit: price ? price.pricePerUnit : null,
+        cost: price ? Math.round(item.amount * price.pricePerUnit) : null
+      };
+    });
+    var totalKnown = lines.reduce(function (s, l) { return s + (l.cost || 0); }, 0);
+    var unknownCount = lines.filter(function (l) { return l.cost === null; }).length;
+    return { lines: lines, totalKnown: totalKnown, unknownCount: unknownCount };
+  }
+
+  function cleanMenuTemplate(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var name = typeof raw.name === 'string' ? raw.name.trim() : '';
+    if (!name || name.length > 80) return null;
+    var days = [];
+    if (Array.isArray(raw.days)) {
+      raw.days.slice(0, 30).forEach(function (d) {
+        if (!d || typeof d !== 'object') return;
+        var offset = Number(d.offset);
+        if (!isFinite(offset) || Math.floor(offset) !== offset || offset < 0 || offset > 6) return;
+        var recipeId = typeof d.recipeId === 'string' ? d.recipeId.trim() : '';
+        if (!recipeId) return;
+        var servings = parseBoundedInt(d.servings, SERVINGS_MIN, SERVINGS_MAX);
+        days.push({ offset: offset, recipeId: recipeId, servings: servings === null ? 2 : servings });
+      });
+    }
+    if (!days.length) return null;
+    return {
+      id: typeof raw.id === 'string' ? raw.id : '',
+      name: name,
+      days: days
+    };
+  }
+
+  function cleanMenuTemplates(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    var seen = {};
+    list.slice(0, 50).forEach(function (raw) {
+      var t = cleanMenuTemplate(raw);
+      if (!t) return;
+      if (t.id && seen[t.id]) return;
+      if (t.id) seen[t.id] = true;
+      out.push(t);
+    });
+    return out;
+  }
+
+  function validateMenuTemplate(input) {
+    input = input || {};
+    var errors = {};
+    var name = typeof input.name === 'string' ? input.name.trim() : '';
+    if (!name) errors.name = 'Hãy nhập tên mẫu thực đơn.';
+    else if (name.length > 80) errors.name = 'Tên mẫu thực đơn tối đa 80 ký tự.';
+    var days = [];
+    (Array.isArray(input.days) ? input.days : []).forEach(function (d) {
+      if (!d) return;
+      var recipeId = typeof d.recipeId === 'string' ? d.recipeId.trim() : '';
+      if (!recipeId) return;
+      var offset = Number(d.offset);
+      if (!isFinite(offset) || Math.floor(offset) !== offset || offset < 0 || offset > 6) return;
+      var servings = parseBoundedInt(d.servings, SERVINGS_MIN, SERVINGS_MAX);
+      days.push({ offset: offset, recipeId: recipeId, servings: servings === null ? 2 : servings });
+    });
+    if (!days.length) errors.days = 'Mẫu thực đơn cần ít nhất một món trong tuần.';
+    var ok = Object.keys(errors).length === 0;
+    return { ok: ok, errors: errors, value: ok ? { name: name, days: days } : null };
+  }
+
+  function applyMenuTemplate(template, startMonday, weeksCount, existingPlan, recipes) {
+    var start = mondayOf(startMonday);
+    var weeks = Number(weeksCount);
+    if (!template || !start || !isFinite(weeks) || Math.floor(weeks) !== weeks || weeks < 1 || weeks > 8) return [];
+    var recipeIds = null;
+    if (Array.isArray(recipes)) {
+      recipeIds = {};
+      recipes.forEach(function (r) { if (r && r.id) recipeIds[r.id] = true; });
+    }
+    var existing = {};
+    (Array.isArray(existingPlan) ? existingPlan : []).forEach(function (e) {
+      existing[e.date + '|' + e.recipeId] = true;
+    });
+    var out = [];
+    for (var w = 0; w < weeks; w++) {
+      (template.days || []).forEach(function (d) {
+        if (recipeIds && !recipeIds[d.recipeId]) return;
+        var date = addDays(start, w * 7 + d.offset);
+        var key = date + '|' + d.recipeId;
+        if (existing[key]) return;
+        existing[key] = true;
+        out.push({ date: date, recipeId: d.recipeId, servings: d.servings });
+      });
+    }
+    return out;
+  }
+
+  function cleanStoreAreas(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    var seen = {};
+    list.slice(0, 200).forEach(function (raw) {
+      if (!raw || typeof raw !== 'object') return;
+      var ingredientName = typeof raw.ingredientName === 'string' ? raw.ingredientName.trim() : '';
+      var area = typeof raw.area === 'string' ? raw.area.trim() : '';
+      if (!ingredientName || ingredientName.length > ING_NAME_MAX) return;
+      if (!area || area.length > 40) return;
+      var key = foldUnitText(ingredientName);
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push({ ingredientName: ingredientName, area: area });
+    });
+    return out;
+  }
+
+  function shoppingWithAreas(shoppingItems, storeAreas) {
+    var areaByName = {};
+    (Array.isArray(storeAreas) ? storeAreas : []).forEach(function (a) {
+      areaByName[foldUnitText(a.ingredientName)] = a.area;
+    });
+    var groups = {};
+    var order = [];
+    (Array.isArray(shoppingItems) ? shoppingItems : []).forEach(function (item) {
+      var area = areaByName[foldUnitText(item.name)] || 'Chưa phân khu';
+      if (!groups[area]) {
+        groups[area] = { area: area, items: [] };
+        order.push(area);
+      }
+      groups[area].items.push(item);
+    });
+    var out = order.map(function (a) { return groups[a]; });
+    out.sort(function (a, b) {
+      if (a.area === 'Chưa phân khu') return 1;
+      if (b.area === 'Chưa phân khu') return -1;
+      return a.area.localeCompare(b.area, 'vi');
+    });
+    return out;
+  }
+
+  function checkoutSignature(items) {
+    return (Array.isArray(items) ? items : []).slice().sort(function (a, b) {
+      return a.key < b.key ? -1 : 1;
+    }).map(function (i) { return i.key + ':' + i.need; }).join(';');
+  }
+
+  function cleanCheckouts(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    list.slice(0, 200).forEach(function (raw) {
+      if (!raw || typeof raw !== 'object') return;
+      if (!isValidDay(raw.weekMonday)) return;
+      var signature = typeof raw.signature === 'string' ? raw.signature : '';
+      if (!signature) return;
+      var total = Number(raw.totalAmount);
+      var at = Number(raw.createdAt);
+      out.push({
+        id: typeof raw.id === 'string' ? raw.id : '',
+        weekMonday: mondayOf(raw.weekMonday),
+        signature: signature.slice(0, 500),
+        totalAmount: isFinite(total) && total >= 0 ? Math.round(total) : 0,
+        createdAt: isFinite(at) && at > 0 ? at : 0
+      });
+    });
+    return out;
+  }
+
+  function cleanExpenseDrafts(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    list.slice(-100).forEach(function (raw) {
+      if (!raw || typeof raw !== 'object') return;
+      if (!isValidDay(raw.weekMonday)) return;
+      var amount = Number(raw.amount);
+      out.push({
+        id: typeof raw.id === 'string' ? raw.id : '',
+        weekMonday: mondayOf(raw.weekMonday),
+        amount: isFinite(amount) && amount >= 0 ? Math.round(amount) : 0,
+        date: isValidDay(raw.date) ? raw.date : raw.weekMonday,
+        category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim().slice(0, 30) : 'Ăn uống',
+        note: typeof raw.note === 'string' ? raw.note.slice(0, 140) : '',
+        confirmedTxId: typeof raw.confirmedTxId === 'string' && raw.confirmedTxId ? raw.confirmedTxId : null,
+        createdAt: isFinite(Number(raw.createdAt)) ? Number(raw.createdAt) : 0
+      });
+    });
+    return out.slice(-100);
+  }
+
+  function deductPantry(pantry, recipe, servings, today) {
+    var todayStr = isValidDay(today) ? today : todayString();
+    var clones = (Array.isArray(pantry) ? pantry : []).map(function (item) {
+      var copy = {};
+      Object.keys(item).forEach(function (k) { copy[k] = item[k]; });
+      return copy;
+    });
+    var byIdLocal = {};
+    clones.forEach(function (item) { if (item.id) byIdLocal[item.id] = item; });
+    var deductions = [];
+    var deductionById = {};
+    var missing = [];
+    var serv = parseBoundedInt(servings, SERVINGS_MIN, SERVINGS_MAX);
+    if (!recipe || serv === null) return { pantry: clones, deductions: deductions, missing: missing };
+    (recipe.ingredients || []).forEach(function (ing) {
+      var required = convertAmount(scaleAmount(ing.amount, recipe.servings, serv), ing.unit);
+      var need = required.amount;
+      var key = ingredientKey(ing.name, ing.unit);
+      var candidates = clones.filter(function (item) {
+        return item.amount > 0 && !isExpired(item, todayStr) && ingredientKey(item.name, item.unit) === key;
+      }).sort(function (a, b) {
+        var ea = a.expiresDay || '9999-12-31';
+        var eb = b.expiresDay || '9999-12-31';
+        if (ea !== eb) return ea < eb ? -1 : 1;
+        return (a.createdDay || '') < (b.createdDay || '') ? -1 : 1;
+      });
+      candidates.forEach(function (batch) {
+        if (need <= 0) return;
+        var take = Math.min(batch.amount, need);
+        batch.amount = round2(batch.amount - take);
+        need = round2(need - take);
+        if (deductionById[batch.id]) {
+          deductionById[batch.id].amount = round2(deductionById[batch.id].amount + take);
+        } else {
+          var rec = { pantryId: batch.id, name: batch.name, unit: batch.unit, amount: round2(take) };
+          deductionById[batch.id] = rec;
+          deductions.push(rec);
+        }
+      });
+      if (need > 0) {
+        missing.push({ name: ing.name, unit: required.unit, amount: need });
+      }
+    });
+    return { pantry: clones, deductions: deductions, missing: missing };
+  }
+
+  function restorePantry(pantry, deductions) {
+    var clones = (Array.isArray(pantry) ? pantry : []).map(function (item) {
+      var copy = {};
+      Object.keys(item).forEach(function (k) { copy[k] = item[k]; });
+      return copy;
+    });
+    var byIdLocal = {};
+    clones.forEach(function (item) { if (item.id) byIdLocal[item.id] = item; });
+    (Array.isArray(deductions) ? deductions : []).forEach(function (d) {
+      var batch = byIdLocal[d.pantryId];
+      if (batch) batch.amount = round2(batch.amount + Number(d.amount || 0));
+    });
+    return clones;
   }
 
   return {
@@ -417,6 +1013,33 @@
     normalizeState: normalizeState,
     ingredientKey: ingredientKey,
     aggregateShopping: aggregateShopping,
-    boughtKey: boughtKey
+    boughtKey: boughtKey,
+    foldUnitText: foldUnitText,
+    normalizeUnit: normalizeUnit,
+    convertAmount: convertAmount,
+    cleanPantryItem: cleanPantryItem,
+    cleanPantry: cleanPantry,
+    validatePantryInput: validatePantryInput,
+    availableByIngredient: availableByIngredient,
+    pantryWarnings: pantryWarnings,
+    suggestRecipes: suggestRecipes,
+    filterRecipes: filterRecipes,
+    shoppingMinusPantry: shoppingMinusPantry,
+    cleanPriceEntry: cleanPriceEntry,
+    cleanPriceBook: cleanPriceBook,
+    normalizePriceInput: normalizePriceInput,
+    upsertPrice: upsertPrice,
+    estimateMealCost: estimateMealCost,
+    cleanMenuTemplate: cleanMenuTemplate,
+    cleanMenuTemplates: cleanMenuTemplates,
+    validateMenuTemplate: validateMenuTemplate,
+    applyMenuTemplate: applyMenuTemplate,
+    cleanStoreAreas: cleanStoreAreas,
+    shoppingWithAreas: shoppingWithAreas,
+    checkoutSignature: checkoutSignature,
+    cleanCheckouts: cleanCheckouts,
+    cleanExpenseDrafts: cleanExpenseDrafts,
+    deductPantry: deductPantry,
+    restorePantry: restorePantry
   };
 });

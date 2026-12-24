@@ -10,8 +10,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='8' fill='%231E4FD8'/%3E%3Cpath d='M23 9l-5.2 8.8L9 23l5.2-8.8z' fill='%23FFD84A'/%3E%3Cpath d='M23 9l-5.2 8.8L16 16z' fill='%2312233B' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%23FBFCF8'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-<link rel="stylesheet" href="../suite.css"></head>
-<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" aria-current="page">GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a></nav>
+<link rel="stylesheet" href="../suite.css"><link rel="manifest" href="../manifest.webmanifest"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" aria-current="page">GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" >Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a></nav>
   <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
 
   <header class="topbar">
@@ -65,6 +65,19 @@
             <label for="course-grade">Điểm</label>
             <select id="course-grade" name="grade" aria-describedby="course-error"></select>
           </div>
+          <div class="field field--semester">
+            <label for="course-semester">Học kỳ</label>
+            <input type="text" id="course-semester" name="semester" maxlength="24" placeholder="HK1 2026-27" autocomplete="off" aria-describedby="course-error">
+          </div>
+          <div class="field field--examdate">
+            <label for="course-examdate">Ngày thi</label>
+            <input type="date" id="course-examdate" name="examDate" aria-describedby="course-error">
+          </div>
+          <div class="field field--grow field--wide">
+            <label for="course-components">Điểm thành phần (mỗi dòng: Tên | Trọng số % | Điểm)</label>
+            <textarea id="course-components" name="components" rows="3" placeholder="Giữa kỳ | 40 | 8&#10;Thi cuối kỳ | 60 | | thi" aria-describedby="course-components-hint course-error"></textarea>
+            <p class="field-hint" id="course-components-hint">Điểm để trống nếu chưa có; thêm chữ “thi” ở cột cuối để đánh dấu bài thi. Có thể thêm/sửa điểm thành phần ngay trong danh sách môn sau khi tạo.</p>
+          </div>
           <button type="submit" class="btn btn--primary add-form__submit">Thêm môn</button>
         </form>
         <p class="form-error" id="course-error" role="alert"></p>
@@ -87,6 +100,10 @@
             <label for="plan-credits">Tín chỉ</label>
             <input type="number" id="plan-credits" name="credits" min="1" max="15" step="1" inputmode="numeric" placeholder="4" aria-describedby="plan-error">
           </div>
+          <div class="field field--semester">
+            <label for="plan-semester">Học kỳ</label>
+            <input type="text" id="plan-semester" name="semester" maxlength="24" placeholder="HK2 2026-27" autocomplete="off" aria-describedby="plan-error">
+          </div>
           <button type="submit" class="btn btn--primary add-form__submit">Thêm môn</button>
         </form>
         <p class="form-error" id="plan-error" role="alert"></p>
@@ -94,6 +111,36 @@
         <ul class="item-list" id="plan-list" aria-label="Danh sách môn sắp học"></ul>
         <p class="list-empty" id="plan-empty" hidden>Chưa có môn nào trong kế hoạch. Thêm vài môn sắp học để la bàn tính được điểm cần đạt.</p>
         <p class="list-summary" id="plan-summary"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="study-title">
+        <h2 class="section-title" id="study-title">Mục tiêu và thời gian học theo môn</h2>
+        <p class="card__lead">Mục tiêu phút học mỗi tuần cho từng môn, so với phút thực học đã ghi ở Nhịp Học (kế hoạch tính theo ước lượng phiên × thời lượng một phiên).</p>
+        <ul class="item-list" id="study-report-list" aria-label="Báo cáo thời gian học theo môn"></ul>
+        <p class="list-empty" id="study-report-empty">Chưa có môn nào để báo cáo. Thêm môn ở học bạ phía trên.</p>
+        <p class="list-summary" id="study-report-total"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="chart-title">
+        <h2 class="section-title" id="chart-title">Đồ thị GPA theo học kỳ</h2>
+        <div class="chart-wrap" id="semester-chart"></div>
+        <p class="list-empty" id="semester-chart-empty">Chưa có môn nào gắn học kỳ và có điểm để vẽ đồ thị.</p>
+        <p class="list-summary" id="semester-chart-note"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="scenario-title">
+        <h2 class="section-title" id="scenario-title">Kịch bản GPA đã lưu</h2>
+        <p class="card__lead">Lưu lại học bạ hiện tại thành một kịch bản để so sánh. Mô phỏng chỉ đọc các bản đã lưu, không sửa học bạ của bạn.</p>
+        <form class="add-form" id="scenario-form" novalidate>
+          <div class="field field--grow">
+            <label for="scenario-name">Tên kịch bản</label>
+            <input type="text" id="scenario-name" name="scenarioName" maxlength="80" placeholder="VD: Nếu thi tốt học kỳ này" autocomplete="off" aria-describedby="scenario-error">
+          </div>
+          <button type="submit" class="btn btn--primary add-form__submit">Lưu kịch bản hiện tại</button>
+        </form>
+        <p class="form-error" id="scenario-error" role="alert"></p>
+        <ul class="item-list" id="scenario-list" aria-label="Danh sách kịch bản GPA"></ul>
+        <p class="list-empty" id="scenario-empty">Chưa có kịch bản nào được lưu.</p>
       </section>
     </div>
 
@@ -212,6 +259,9 @@
   </noscript>
 
   <script src="assets/js/core.js"></script>
+  <script src="../nhip-hoc/assets/js/core.js"></script>
+  <script src="../shared-trash.js"></script>
   <script src="assets/js/app.js"></script>
-</body>
+<script src="../quick-create.js"></script>
+<script src="../register-sw.js"></script></body>
 </html>

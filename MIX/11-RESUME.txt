@@ -1,0 +1,1 @@
+Đọc MIX/00-AUTO.txt và thực thi ngay từ progress.md ở gốc repo. Khôi phục phần bị ngắt rồi chạy tuần tự đến hết QA.

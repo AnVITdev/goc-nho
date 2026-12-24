@@ -1,0 +1,11 @@
+Thực thi toàn bộ phần còn lại của Góc nhỏ MIX đến hết QA trong một lượt nếu hệ thống cho phép. Một agent duy nhất, mọi thao tác tuần tự, không subagent, không chia nhánh chạy đồng thời. Không xin xác nhận giữa các đợt. Không commit, push, deploy hay chạy 13-RELEASE.
+
+Đọc MIX/RULES.md, progress.md ở gốc repo và git status --short. Nếu vừa bị ngắt, đối chiếu mục dở với tệp đã sửa, cả untracked và test liên quan. Giữ công việc đang có. progress.md là nguồn tiến độ duy nhất. MIX/STATE.md chỉ là lịch sử.
+
+Hàng đợi trong MIX, mỗi lần chỉ đọc một tệp nhiệm vụ:
+03-study.txt → 04-notes.txt → 05-habits.txt → 06-money.txt → 07-kitchen.txt → 08-tools.txt → 09-flows.txt → 10-offline.txt → 12-QA.txt.
+Bắt đầu ở mục dở hoặc chưa làm đầu tiên. 01–02 đã triển khai, bù kiểm thử còn thiếu trong đợt kiểm tra phù hợp hoặc QA. Không làm lại từ đầu.
+
+Trước mỗi nhóm, đánh dấu [~] và ghi hành động đang làm vào progress.md. Triển khai tuần tự logic, UI, tích hợp, test và sửa. Sau mỗi nhóm cập nhật trạng thái ID, bằng chứng kiểm thử ngắn, lỗi còn lại và bước kế trong cùng tệp. Nếu bị cắt giữa chừng thì lần sau kiểm tra phần đã lưu rồi tiếp tục. Không ghi lại cả lịch sử. Sau khi lưu phải gọi công cụ làm bước tiếp ngay, không kết thúc lượt bằng báo cáo giữa chừng.
+
+Không tự dừng vì dự đoán sắp hết token, vì đã chạy lâu hoặc vì đạt một mốc. Nếu lỗi cục bộ, thử sửa, ghi rõ phần bị chặn và tiếp tục mục độc lập kế tiếp. Không bỏ qua lỗi mất dữ liệu để triển khai phần phụ thuộc. Giữ tiêu chí chất lượng từng đợt. Sau đợt 10 quay lại mục tồn, chạy QA, sửa và kiểm tra lại. Chỉ kết thúc khi hết việc có thể làm, bị giới hạn thực tế hoặc người dùng yêu cầu dừng. Báo đúng phần chưa kiểm chứng.

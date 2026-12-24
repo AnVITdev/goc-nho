@@ -10,8 +10,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23FFFFFF' stroke='%233D2C12' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23C2541B' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%233D2C12'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-<link rel="stylesheet" href="../suite.css"></head>
-<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" aria-current="page">Thực Đơn Tuần</a></nav>
+<link rel="stylesheet" href="../suite.css"><link rel="manifest" href="../manifest.webmanifest"></head>
+<body><nav class="suite" aria-label="Công cụ"><a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html" >Nhịp Học</a><a href="../the-nho/index.html" >Thẻ Nhớ</a><a href="../gpa-la-ban/index.html" >GPA La Bàn</a><a href="../so-thu-chi/index.html" >Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html" aria-current="page">Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a></nav>
   <a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
 
   <header class="topbar">
@@ -58,7 +58,20 @@
         <h2 class="section-title" id="shopping-title">Danh sách đi chợ</h2>
         <p class="card__lead">Nguyên liệu cộng dồn từ các món đã lên kế hoạch trong tuần, đã quy đổi theo số suất. Đánh dấu khi đã mua.</p>
         <p class="shopping-progress" id="shopping-progress"></p>
+        <p class="shopping-progress" id="cost-estimate"></p>
         <ul class="shopping-list" id="shopping-list" aria-label="Danh sách nguyên liệu cần mua trong tuần"></ul>
+        <div class="form-actions">
+          <button type="button" class="btn btn--primary btn--small" id="btn-checkout">Chốt mua tuần này</button>
+        </div>
+        <p class="list-summary" id="checkout-status" aria-live="polite"></p>
+        <div class="form-row">
+          <div class="field">
+            <label for="shopping-calendar-date">Ngày đi chợ trong lịch Nhịp Học</label>
+            <input type="date" id="shopping-calendar-date">
+          </div>
+          <button type="button" class="btn btn--small" id="btn-shopping-to-calendar">Đưa danh sách đi chợ vào lịch</button>
+        </div>
+        <p class="list-summary" id="shopping-calendar-status" aria-live="polite"></p>
         <div class="list-empty" id="shopping-empty" hidden>
           <p>Chưa có món nào trong tuần này nên chưa phát sinh danh sách đi chợ.</p>
         </div>
@@ -108,9 +121,124 @@
 
       <section class="card sheet" aria-labelledby="recipes-title">
         <h2 class="section-title" id="recipes-title">Kho công thức</h2>
+        <div class="recipe-filters">
+          <div class="field">
+            <label for="recipe-filter-query">Tìm món</label>
+            <input type="search" id="recipe-filter-query" placeholder="Tên món hoặc nguyên liệu…" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="recipe-filter-minutes">Nấu tối đa (phút)</label>
+            <input type="number" id="recipe-filter-minutes" min="1" step="1" placeholder="VD: 30">
+          </div>
+          <div class="field">
+            <label for="recipe-filter-exclude">Loại trừ nguyên liệu</label>
+            <input type="text" id="recipe-filter-exclude" placeholder="VD: tôm" autocomplete="off">
+          </div>
+        </div>
         <ul class="recipe-list" id="recipe-list" aria-label="Danh sách món trong kho công thức"></ul>
         <p class="list-empty" id="recipe-empty" hidden>Kho công thức đang trống. Thêm món đầu tiên ở biểu mẫu phía trên.</p>
         <p class="list-summary" id="recipe-summary"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="pantry-title">
+        <h2 class="section-title" id="pantry-title">Kho nguyên liệu trong nhà</h2>
+        <p class="card__lead">Mỗi lần nhập là một lô riêng để theo dõi hạn dùng. Lô đã hết hạn sẽ không được tính vào tồn khả dụng.</p>
+        <form class="recipe-form compact-form" id="pantry-form" novalidate>
+          <div class="field">
+            <label for="pantry-name">Nguyên liệu</label>
+            <input type="text" id="pantry-name" maxlength="40" placeholder="VD: Thịt ba chỉ" autocomplete="off" aria-describedby="pantry-error">
+          </div>
+          <div class="recipe-grid">
+            <div class="field">
+              <label for="pantry-amount">Lượng</label>
+              <input type="number" id="pantry-amount" min="0" step="any" placeholder="300" aria-describedby="pantry-error">
+            </div>
+            <div class="field">
+              <label for="pantry-unit">Đơn vị</label>
+              <input type="text" id="pantry-unit" maxlength="15" placeholder="g, kg, ml, quả…" autocomplete="off" aria-describedby="pantry-error">
+            </div>
+            <div class="field">
+              <label for="pantry-expires">Hạn dùng (tùy chọn)</label>
+              <input type="date" id="pantry-expires" aria-describedby="pantry-error">
+            </div>
+          </div>
+          <button type="submit" class="btn btn--primary btn--small" id="btn-add-pantry">Thêm vào kho</button>
+          <p class="form-error" id="pantry-error" role="alert"></p>
+        </form>
+        <p class="list-summary" id="pantry-warnings"></p>
+        <ul class="recipe-list" id="pantry-list" aria-label="Nguyên liệu trong kho"></ul>
+        <p class="list-empty" id="pantry-empty">Kho đang trống. Thêm nguyên liệu để danh sách đi chợ tự trừ tồn.</p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="suggest-title">
+        <h2 class="section-title" id="suggest-title">Gợi ý món từ nguyên liệu sẵn có</h2>
+        <button type="button" class="btn btn--small" id="btn-suggest">Gợi ý món nấu được ngay</button>
+        <ul class="recipe-list" id="suggestion-list"></ul>
+        <p class="list-empty" id="suggestion-empty">Bấm nút trên để xem món nào hợp với kho hiện tại và còn thiếu gì.</p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="template-title">
+        <h2 class="section-title" id="template-title">Mẫu thực đơn theo tuần</h2>
+        <form class="recipe-form compact-form" id="template-form" novalidate>
+          <div class="field">
+            <label for="template-name">Tên mẫu</label>
+            <input type="text" id="template-name" maxlength="80" placeholder="VD: Tuần nhẹ bụng" autocomplete="off" aria-describedby="template-error">
+          </div>
+          <div id="template-days" class="template-days"></div>
+          <div class="field">
+            <label for="template-weeks">Áp dụng cho số tuần</label>
+            <input type="number" id="template-weeks" min="1" max="8" step="1" value="1">
+          </div>
+          <button type="submit" class="btn btn--primary btn--small" id="btn-save-template">Lưu mẫu thực đơn</button>
+          <p class="form-error" id="template-error" role="alert"></p>
+        </form>
+        <ul class="recipe-list" id="template-list"></ul>
+        <p class="list-empty" id="template-empty">Chưa có mẫu thực đơn nào.</p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="price-title">
+        <h2 class="section-title" id="price-title">Giá nguyên liệu và khu vực cửa hàng</h2>
+        <form class="recipe-form compact-form" id="price-form" novalidate>
+          <div class="recipe-grid">
+            <div class="field">
+              <label for="price-name">Nguyên liệu</label>
+              <input type="text" id="price-name" maxlength="40" placeholder="VD: Thịt ba chỉ" autocomplete="off" aria-describedby="price-error">
+            </div>
+            <div class="field">
+              <label for="price-unit">Đơn vị tính giá</label>
+              <input type="text" id="price-unit" maxlength="15" placeholder="kg" autocomplete="off" aria-describedby="price-error">
+            </div>
+            <div class="field">
+              <label for="price-value">Giá cho đơn vị đó (đồng)</label>
+              <input type="text" id="price-value" inputmode="numeric" placeholder="180000" autocomplete="off" aria-describedby="price-error">
+            </div>
+          </div>
+          <button type="submit" class="btn btn--small" id="btn-save-price">Lưu giá gần nhất</button>
+          <p class="form-error" id="price-error" role="alert"></p>
+        </form>
+        <ul class="recipe-list" id="price-list"></ul>
+        <form class="recipe-form compact-form" id="area-form" novalidate>
+          <div class="recipe-grid">
+            <div class="field">
+              <label for="area-ingredient">Nguyên liệu</label>
+              <input type="text" id="area-ingredient" maxlength="40" placeholder="VD: Rau muống" autocomplete="off" aria-describedby="area-error">
+            </div>
+            <div class="field">
+              <label for="area-name">Khu vực cửa hàng</label>
+              <input type="text" id="area-name" maxlength="40" placeholder="VD: Quầy rau" autocomplete="off" aria-describedby="area-error">
+            </div>
+          </div>
+          <button type="submit" class="btn btn--small" id="btn-save-area">Lưu khu vực</button>
+          <p class="form-error" id="area-error" role="alert"></p>
+        </form>
+        <ul class="recipe-list" id="area-list"></ul>
+      </section>
+
+      <section class="card sheet" aria-labelledby="drafts-title">
+        <h2 class="section-title" id="drafts-title">Nháp chi tiêu sau khi chốt mua</h2>
+        <p class="card__lead">Chốt mua chỉ tạo nháp. Chỉ khi bạn bấm “Ghi vào Sổ Thu Chi” thì khoản tiền mới vào sổ; hủy nháp thì không ghi tiền.</p>
+        <ul class="recipe-list" id="draft-list"></ul>
+        <p class="list-empty" id="draft-empty">Chưa có nháp chi tiêu nào. Bấm “Chốt mua tuần này” ở danh sách đi chợ để tạo nháp.</p>
       </section>
     </div>
   </main>
@@ -135,6 +263,10 @@
   </noscript>
 
   <script src="assets/js/core.js"></script>
+  <script src="../nhip-hoc/assets/js/core.js"></script>
+  <script src="../so-thu-chi/assets/js/core.js"></script>
+  <script src="../shared-trash.js"></script>
   <script src="assets/js/app.js"></script>
-</body>
+<script src="../quick-create.js"></script>
+<script src="../register-sw.js"></script></body>
 </html>

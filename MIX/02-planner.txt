@@ -1,0 +1,22 @@
+ĐỢT 02 — Kế hoạch và lịch
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Tận dụng nhiệm vụ Nhịp Học, giữ một nguồn dữ liệu cho mỗi việc. Dùng ngày địa phương cho lịch cả ngày, quy định ngoại lệ lặp và ID ổn định.
+
+02.1 Hộp thư gom việc chưa xếp lịch
+02.2 Dự án có màu và lưu trữ
+02.3 Việc con có tiến độ
+02.4 Ưu tiên và hạn chót
+02.5 Bảng Kanban có thao tác bàn phím
+02.6 Lịch tháng
+02.7 Lịch tuần theo khung giờ
+02.8 Việc lặp có bỏ qua từng lần
+02.9 Thời khóa biểu theo học kỳ
+02.10 Cảnh báo trùng lịch
+02.11 Xuất lịch ICS
+02.12 Đẩy việc sang Nhịp Học và trả về số phút thực học
+
+Kịch bản nghiệm thu bắt buộc
+Lên lịch học thứ Hai lặp 4 tuần, bỏ tuần 2, tạo lịch trùng, dời một lần, chạy phiên tập trung rồi kiểm tra lịch và widget. Kiểm tra ICS có dấu tiếng Việt.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

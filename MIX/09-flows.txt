@@ -1,0 +1,22 @@
+ĐỢT 09 — Kết nối các ứng dụng
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Dùng registry đã có và API hành động có kiểu rõ ràng. Không chạy mã do người dùng nhập. Chỉ tự động khi người dùng bật. Chống vòng lặp và ghi trùng. Không hứa xử lý lúc trình duyệt đóng.
+
+09.1 Tìm kiếm liên ứng dụng có lọc loại
+09.2 Liên kết sâu đến từng bản ghi
+09.3 Khay lưu nhanh văn bản và URL
+09.4 Chuyển mục lưu nhanh thành ghi chú hoặc nhiệm vụ
+09.5 Mẫu quy trình học gồm việc thẻ và phiên
+09.6 Màn hình tập trung ghép đồng hồ với ghi chú
+09.7 Tạo việc ôn khi có nhiều thẻ đến hạn
+09.8 Đưa lịch đi chợ vào lịch tuần
+09.9 Luật khi xảy ra sự kiện thì tạo việc theo điều kiện
+09.10 Xem trước ảnh hưởng của luật
+09.11 Nhật ký chạy và tắt từng luật
+09.12 Báo cáo tuần liên ứng dụng có bản in tùy chọn mục
+
+Kịch bản nghiệm thu bắt buộc
+Từ khay lưu tạo ghi chú, tạo việc ôn, mở phiên và xem tổng kết. Phát lại cùng sự kiện hai lần, thử luật tự kích hoạt, link đến bản ghi đã xóa, URL javascript và chế độ riêng tư.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.

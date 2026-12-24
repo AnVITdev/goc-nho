@@ -1,25 +1,276 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Góc nhỏ · Học tập và đời sống</title><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="suite.css">
-<body class="home"><header><b>✳ Góc nhỏ</b><time></time></header>
-<main><h1>Hôm nay bạn muốn <i>làm gì?</i></h1><section><a href="nhip-hoc/index.html" style="background:#ffcf86"><div><svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
-            <circle cx="16" cy="17" r="11" fill="#FFFFFF" stroke="#14304D" stroke-width="2"/>
-            <path d="M16 17V10" stroke="#D3542E" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M12 3h8" stroke="#14304D" stroke-width="2.4" stroke-linecap="round"/>
-          </svg><span>↗</span></div><strong>Nhịp Học</strong>Hẹn giờ tập trung và theo dõi từng phiên học.</a><a href="the-nho/index.html" style="background:#c4d5ff"><div><svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
-            <rect x="2" y="6" width="24" height="18" rx="3" fill="#0F766E" transform="rotate(-6 16 16)"/>
-            <rect x="7" y="10" width="24" height="18" rx="3" fill="#E9C46A" stroke="#1B2A41" stroke-width="1.4" transform="rotate(4 16 16)"/>
-          </svg><span>↗</span></div><strong>Thẻ Nhớ</strong>Ôn lại các thẻ đến hạn hôm nay.</a><a href="gpa-la-ban/index.html" style="background:#c6e7d8"><div><svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
-            <rect x="1" y="1" width="30" height="30" rx="8" fill="#1E4FD8"/>
-            <path d="M23 9l-5.2 8.8L9 23l5.2-8.8z" fill="#FFD84A"/>
-            <path d="M23 9l-5.2 8.8L16 16z" fill="#12233B" opacity=".55"/>
-            <circle cx="16" cy="16" r="1.8" fill="#FBFCF8"/>
-          </svg><span>↗</span></div><strong>GPA La Bàn</strong>Tính điểm cần đạt cho mục tiêu GPA.</a><a href="so-thu-chi/index.html" style="background:#ffcbba"><div><svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
-            <rect x="6" y="3" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#1E3A2F" stroke-width="1.6"/>
-            <path d="M11 9h10M11 14h10M11 19h6" stroke="#1E3A2F" stroke-width="2" stroke-linecap="round"/>
-            <path d="M20 19l4 4m0-4-4 4" stroke="#C2541B" stroke-width="2" stroke-linecap="round"/>
-          </svg><span>↗</span></div><strong>Sổ Thu Chi</strong>Ghi khoản thu, chi và xem số dư.</a><a href="thuc-don-tuan/index.html" style="background:#e3dc96"><div><svg viewBox="0 0 32 32" width="36" height="36" focusable="false">
-            <circle cx="16" cy="16" r="12" fill="#FFFFFF" stroke="#3D2C12" stroke-width="2"/>
-            <circle cx="16" cy="16" r="6.5" fill="none" stroke="#C2541B" stroke-width="2"/>
-            <circle cx="16" cy="16" r="1.8" fill="#3D2C12"/>
-          </svg><span>↗</span></div><strong>Thực Đơn Tuần</strong>Xếp món cho cả tuần và lập danh sách đi chợ.</a></section></main>
-<footer>Dữ liệu được lưu trên trình duyệt này.</footer>
-<script>document.querySelector('time').textContent=new Date().toLocaleDateString('vi-VN',{dateStyle:'full'})</script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Góc nhỏ · Học tập và đời sống</title>
+<meta name="description" content="Góc nhỏ: hẹn giờ học, thẻ nhớ, GPA, sổ thu chi và thực đơn tuần trong một trang chủ.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="suite.css">
+<script>
+(function () {
+  try {
+    var p = JSON.parse(window.localStorage.getItem('goc-nho-home/v1') || '{}');
+    var h = document.documentElement;
+    if (p.theme === 'light' || p.theme === 'dark') h.dataset.theme = p.theme;
+    if (p.layout === 'compact') h.dataset.layout = 'compact';
+    if (p.privacy === true) h.dataset.privacy = 'true';
+  } catch (e) { /* mặc định hệ thống khi không đọc được tùy chọn */ }
+})();
+</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"><meta name="theme-color" content="#142f49"></head>
+<body class="home hub">
+<a class="skip-link" href="#homnay">Bỏ qua tới nội dung chính</a>
+<div class="hub-shell">
+  <nav class="hub-nav" aria-label="Điều hướng chính" id="hub-nav">
+    <a href="#homnay">Hôm nay</a>
+    <a href="#kho">Kho ứng dụng</a>
+    <button type="button" id="btn-command-nav">Tìm lệnh (Ctrl+K)</button>
+    <a href="#caidat">Cài đặt giao diện</a>
+    <span class="hub-nav__sep" aria-hidden="true"></span>
+    <a href="nhip-hoc/index.html" data-tool="nhip-hoc">Nhịp Học</a>
+    <a href="the-nho/index.html" data-tool="the-nho">Thẻ Nhớ</a>
+    <a href="gpa-la-ban/index.html" data-tool="gpa-la-ban">GPA La Bàn</a>
+    <a href="so-thu-chi/index.html" data-tool="so-thu-chi">Sổ Thu Chi</a>
+    <a href="thuc-don-tuan/index.html" data-tool="thuc-don-tuan">Thực Đơn Tuần</a>
+    <a href="ghi-chu/index.html" data-tool="ghi-chu">Ghi chú</a>
+    <a href="thoi-quen/index.html" data-tool="thoi-quen">Thói Quen</a>
+    <a href="tien-ich/index.html" data-tool="tien-ich">Hộp Tiện Ích</a>
+  </nav>
+
+  <div class="hub-main">
+    <header class="hub-head">
+      <b>✳ Góc nhỏ</b>
+      <time id="hub-date"></time>
+      <div class="hub-head__actions">
+        <button type="button" class="hub-btn" id="btn-command" aria-haspopup="dialog">⌘ Tìm lệnh</button>
+        <button type="button" class="hub-btn" id="btn-privacy" aria-pressed="false">Riêng tư</button>
+      </div>
+    </header>
+
+    <main>
+      <h1>Hôm nay bạn muốn <i>làm gì?</i></h1>
+
+      <section id="homnay" aria-label="Hôm nay">
+        <div class="widget-grid" id="widget-grid"></div>
+        <p class="empty-note" id="widgets-empty" hidden>Bạn đã ẩn mọi widget. Hiện lại chúng trong phần Cài đặt giao diện bên dưới.</p>
+        <p class="storage-warning" id="storage-warning" hidden>Không lưu được tùy chọn trang chủ vào trình duyệt này.</p>
+      </section>
+
+      <section id="kho" aria-labelledby="kho-title">
+        <h2 id="kho-title">Kho ứng dụng</h2>
+        <p>
+          <label class="skip-link" style="position:static;width:auto;height:auto;padding:0;background:none;color:inherit" for="app-search">Tìm ứng dụng</label>
+          <input class="search-box" type="search" id="app-search" placeholder="Tìm theo tên hoặc việc cần làm…" autocomplete="off">
+        </p>
+        <h3>Vừa mở gần đây</h3>
+        <ul class="recent-list" id="recent-list"></ul>
+        <p class="empty-note" id="recent-empty">Chưa mở ứng dụng nào từ trang này.</p>
+        <p><button type="button" class="hub-btn" id="btn-clear-recent">Xóa lịch sử vừa mở</button></p>
+        <div id="library"></div>
+        <p class="empty-note" id="library-empty" hidden>Không tìm thấy ứng dụng phù hợp. Thử từ khóa khác.</p>
+      </section>
+
+      <section id="tim-kiem" aria-labelledby="tim-kiem-title">
+        <h2 id="tim-kiem-title">Tìm kiếm liên ứng dụng</h2>
+        <div class="setting-row">
+          <p class="setting-row__label"><label for="global-search">Tìm trong việc, thẻ, môn, giao dịch, món, ghi chú và thói quen</label></p>
+          <input class="search-box" type="search" id="global-search" placeholder="VD: nguyen ham" autocomplete="off">
+          <label class="check-label">Loại
+            <select id="global-kind">
+              <option value="">Mọi loại</option>
+              <option value="task">Việc Nhịp Học</option>
+              <option value="card">Thẻ Thẻ Nhớ</option>
+              <option value="course">Môn GPA</option>
+              <option value="transaction">Giao dịch</option>
+              <option value="recipe">Món ăn</option>
+              <option value="note">Ghi chú</option>
+              <option value="habit">Thói quen</option>
+            </select>
+          </label>
+        </div>
+        <ul class="recent-list" id="global-results"></ul>
+        <p class="empty-note" id="global-empty">Nhập từ khóa để tìm. Nhật ký riêng tư không nằm trong tìm kiếm này; ở chế độ riêng tư, giao dịch cũng bị ẩn.</p>
+      </section>
+
+      <section id="khay" aria-labelledby="khay-title">
+        <h2 id="khay-title">Khay lưu nhanh</h2>
+        <p class="setting-row__hint">Lưu nhanh một đoạn văn bản hoặc liên kết, rồi chuyển thành ghi chú hoặc nhiệm vụ khi sẵn sàng. Liên kết nguy hiểm (javascript:, data:) sẽ bị từ chối.</p>
+        <div class="setting-row">
+          <p class="setting-row__label"><label for="tray-text">Văn bản hoặc URL</label></p>
+          <input class="search-box" type="text" id="tray-text" placeholder="Dán văn bản hoặc https://…" autocomplete="off">
+          <button type="button" class="hub-btn hub-btn--primary" id="btn-tray-add">Lưu vào khay</button>
+        </div>
+        <p class="storage-warning" id="tray-status" role="status"></p>
+        <ul class="recent-list" id="tray-list"></ul>
+        <p class="empty-note" id="tray-empty">Khay đang trống.</p>
+      </section>
+
+      <section id="quy-trinh" aria-labelledby="quy-trinh-title">
+        <h2 id="quy-trinh-title">Quy trình học và luật tự động</h2>
+        <div class="setting-row">
+          <button type="button" class="hub-btn hub-btn--primary" id="btn-study-flow">Tạo quy trình học hôm nay</button>
+          <button type="button" class="hub-btn" id="btn-due-task">Tạo việc ôn thẻ đến hạn</button>
+          <button type="button" class="hub-btn" id="btn-flows-check">Kiểm tra luật ngay</button>
+          <button type="button" class="hub-btn" id="btn-flows-preview">Xem trước kết quả kiểm tra</button>
+          <label class="check-label"><input type="checkbox" id="flows-auto"> Tự động kiểm tra luật khi mở trang chủ</label>
+          <p class="setting-row__hint" id="flows-status" role="status"></p>
+        </div>
+        <form class="setting-row" id="rule-form" novalidate>
+          <p class="setting-row__label"><label for="rule-name">Tên luật</label>
+            <input type="text" id="rule-name" maxlength="60" placeholder="VD: Nhắc ôn thẻ" autocomplete="off">
+          </p>
+          <label class="check-label">Khi số thẻ đến hạn từ
+            <input type="number" id="rule-min" min="0" step="1" value="5" style="width:80px"> thẻ
+          </label>
+          <p class="setting-row__label"><label for="rule-title">Tạo việc</label>
+            <input type="text" id="rule-title" maxlength="120" placeholder="Ôn {due} thẻ đến hạn" autocomplete="off">
+          </p>
+          <label class="check-label">Ước lượng (phiên)
+            <select id="rule-estimate"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+          </label>
+          <button type="submit" class="hub-btn">Thêm luật</button>
+          <p class="storage-warning" id="rule-error" role="alert"></p>
+        </form>
+        <h3>Các luật</h3>
+        <ul class="recent-list" id="rule-list"></ul>
+        <p class="empty-note" id="rule-empty">Chưa có luật nào. Luật chỉ chạy khi bạn bấm kiểm tra hoặc bật tự động; cùng một sự kiện không bao giờ tạo việc hai lần.</p>
+        <h3>Nhật ký chạy luật</h3>
+        <ul class="recent-list" id="flow-log-list"></ul>
+        <p class="empty-note" id="flow-log-empty">Chưa có lượt chạy luật nào.</p>
+      </section>
+
+      <section id="bao-cao" aria-labelledby="bao-cao-title">
+        <h2 id="bao-cao-title">Báo cáo tuần liên ứng dụng</h2>
+        <div class="setting-row">
+          <label class="check-label"><input type="checkbox" id="report-include-money"> Kèm tiền thu/chi của tuần</label>
+          <label class="check-label"><input type="checkbox" id="report-include-journal" checked> Đếm ngày nhật ký (không hiện nội dung)</label>
+          <button type="button" class="hub-btn hub-btn--primary" id="btn-build-report">Xem báo cáo tuần này</button>
+          <button type="button" class="hub-btn" id="btn-print-report" disabled>In báo cáo</button>
+        </div>
+        <div id="weekly-report" class="report-box" aria-live="polite">Chưa tạo báo cáo tuần.</div>
+      </section>
+
+      <section id="du-lieu" aria-labelledby="du-lieu-title">
+        <h2 id="du-lieu-title">Sao lưu và phục hồi dữ liệu</h2>
+        <div class="setting-row">
+          <p class="setting-row__label">Trạng thái kết nối</p>
+          <p class="setting-row__hint" id="offline-status">Đang kiểm tra… Các công cụ cốt lõi (Nhịp Học, Thẻ Nhớ, GPA La Bàn, Sổ Thu Chi, Thực Đơn Tuần, Ghi chú, Thói Quen, Hộp Tiện Ích) dùng được ngoại tuyến sau lần tải đầu; service worker chỉ cache tệp tĩnh, không cache dữ liệu riêng tư.</p>
+        </div>
+        <div class="setting-row" id="update-banner" hidden>
+          <p class="setting-row__label">Đã có phiên bản Góc nhỏ mới</p>
+          <button type="button" class="hub-btn hub-btn--primary" id="btn-apply-update">Cập nhật ngay</button>
+          <p class="setting-row__hint">Dữ liệu lưu trên thiết bị không bị ảnh hưởng khi cập nhật.</p>
+        </div>
+
+        <h3>Xuất sao lưu</h3>
+        <div class="check-list" id="backup-modules"></div>
+        <p>
+          <button type="button" class="hub-btn hub-btn--primary" id="btn-backup-export">Xuất tệp sao lưu JSON</button>
+          <span class="empty-note" id="backup-status" role="status"></span>
+        </p>
+
+        <h3>Nhập sao lưu</h3>
+        <div class="setting-row">
+          <p class="setting-row__label"><label for="backup-file">Tệp sao lưu</label>
+            <input type="file" id="backup-file" accept=".json,application/json">
+          </p>
+          <label class="check-label">Cách nhập
+            <select id="backup-mode">
+              <option value="merge">Gộp theo ID (bản mới hơn thắng)</option>
+              <option value="replace">Thay thế toàn bộ module</option>
+            </select>
+          </label>
+          <button type="button" class="hub-btn" id="btn-backup-import" disabled>Nhập sao lưu</button>
+          <p class="storage-warning" id="backup-import-status" role="status"></p>
+          <p class="setting-row__hint">Xem trước bên dưới trước khi nhập. Nếu nhập lỗi giữa chừng, các module đã ghi sẽ được khôi phục nguyên trạng; hệ thống chỉ báo thành công khi ghi xong toàn bộ.</p>
+        </div>
+        <div id="backup-preview" class="report-box">Chưa chọn tệp sao lưu nào.</div>
+
+        <h3>Dung lượng theo module</h3>
+        <ul class="recent-list" id="storage-stats"></ul>
+        <p class="list-summary" id="storage-total"></p>
+
+        <h3>Thùng rác dùng chung</h3>
+        <ul class="recent-list" id="shared-trash-list"></ul>
+        <p class="empty-note" id="shared-trash-empty">Thùng rác trống. Bản ghi đã xóa ở các ứng dụng sẽ nằm tại đây để khôi phục.</p>
+
+        <h3>Chẩn đoán dữ liệu</h3>
+        <ul class="recent-list" id="diagnostics-list"></ul>
+        <p class="empty-note" id="diagnostics-empty"></p>
+      </section>
+
+      <section id="caidat" aria-labelledby="caidat-title">
+        <h2 id="caidat-title">Cài đặt giao diện</h2>
+
+        <div class="setting-row">
+          <p class="setting-row__label" id="label-theme">Chủ đề</p>
+          <div class="seg" role="group" aria-labelledby="label-theme">
+            <button type="button" class="hub-btn" data-theme-choice="system" aria-pressed="true">Theo hệ thống</button>
+            <button type="button" class="hub-btn" data-theme-choice="light" aria-pressed="false">Sáng</button>
+            <button type="button" class="hub-btn" data-theme-choice="dark" aria-pressed="false">Tối</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <p class="setting-row__label" id="label-layout">Bố cục</p>
+          <div class="seg" role="group" aria-labelledby="label-layout">
+            <button type="button" class="hub-btn" data-layout-choice="wide" aria-pressed="true">Rộng</button>
+            <button type="button" class="hub-btn" data-layout-choice="compact" aria-pressed="false">Gọn</button>
+          </div>
+          <p class="setting-row__hint">Bố cục gọn thu hẹp trang và giảm khoảng cách giữa các widget.</p>
+        </div>
+
+        <div class="setting-row">
+          <p class="setting-row__label">Chế độ riêng tư</p>
+          <button type="button" class="hub-btn" id="setting-privacy" aria-pressed="false">Đang tắt</button>
+          <p class="setting-row__hint">Khi bật, nội dung cá nhân trên trang chủ (chỉ số, lịch sử vừa mở) bị che — phù hợp khi chia sẻ màn hình.</p>
+        </div>
+
+        <div class="setting-row">
+          <p class="setting-row__label">Số tiền Sổ Thu Chi</p>
+          <button type="button" class="hub-btn" id="setting-showmoney" aria-pressed="false">Đang ẩn</button>
+          <p class="setting-row__hint">Mặc định số tiền bị ẩn trên trang chủ; chỉ số giao dịch trong tháng vẫn được hiển thị.</p>
+        </div>
+
+        <div class="setting-row">
+          <p class="setting-row__label" id="label-widgets">Widget hiển thị ở “Hôm nay”</p>
+          <ul class="check-list" id="widget-visibility" aria-labelledby="label-widgets"></ul>
+        </div>
+
+        <p><button type="button" class="hub-btn" id="btn-reset-prefs">Đặt lại toàn bộ tùy chọn trang chủ</button></p>
+      </section>
+
+      <noscript>
+        <p>Trang chủ cần JavaScript để tổng hợp số liệu. Bạn vẫn mở được trực tiếp:
+          <a href="nhip-hoc/index.html">Nhịp Học</a> ·
+          <a href="the-nho/index.html">Thẻ Nhớ</a> ·
+          <a href="gpa-la-ban/index.html">GPA La Bàn</a> ·
+          <a href="so-thu-chi/index.html">Sổ Thu Chi</a> ·
+          <a href="thuc-don-tuan/index.html">Thực Đơn Tuần</a>.
+        </p>
+      </noscript>
+    </main>
+
+    <footer>Dữ liệu được lưu trên trình duyệt này.</footer>
+  </div>
+</div>
+
+<dialog class="hub-palette" id="palette" aria-label="Bảng lệnh">
+  <input class="palette__input" id="palette-input" type="search" placeholder="Tìm ứng dụng hoặc lệnh…" autocomplete="off" aria-label="Tìm ứng dụng hoặc lệnh">
+  <ul class="palette__list" id="palette-list"></ul>
+  <p class="empty-note" style="padding:0 16px 14px;margin:0">↑↓ di chuyển · Enter mở · Esc đóng</p>
+</dialog>
+
+<script src="nhip-hoc/assets/js/core.js"></script>
+<script src="the-nho/assets/js/core.js"></script>
+<script src="gpa-la-ban/assets/js/core.js"></script>
+<script src="so-thu-chi/assets/js/core.js"></script>
+<script src="thuc-don-tuan/assets/js/core.js"></script>
+<script src="ghi-chu/assets/js/core.js"></script>
+<script src="thoi-quen/assets/js/core.js"></script>
+<script src="tien-ich/assets/js/core.js"></script>
+<script src="dashboard.js"></script>
+<script src="home.js"></script>
+<script src="register-sw.js"></script></body>
+</html>

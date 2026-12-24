@@ -1,0 +1,22 @@
+ĐỢT 01 — Trung tâm ứng dụng
+Trong repo AnVITdev/goc-nho, thực thi trọn 12 hạng mục sau trong cùng phiên. Làm từ thiết kế, code, tích hợp tới kiểm thử và sửa lỗi. Không dừng sau kế hoạch hoặc sau tính năng đầu. Nếu chạy riêng, đọc MIX/RULES.md và progress.md trước, áp dụng suốt phiên. Nếu đã đọc trong phiên này, tiếp tục luôn.
+
+Đọc dashboard.js và tests/dashboard.test.cjs kể cả khi chưa track. Mở rộng summarizeDashboard, dùng normalizeState và API thật của các core. Tạo quy ước dùng chung cho đăng ký công cụ và widget, giữ URL cũ.
+
+01.1 Trang chủ Hôm nay tổng hợp cả 5 app, che tiền mặc định
+01.2 Kho ứng dụng theo nhóm có tìm kiếm
+01.3 Ghim công cụ yêu thích
+01.4 Lịch sử công cụ vừa mở có nút xóa
+01.5 Bảng lệnh Ctrl/K và nút cảm ứng
+01.6 Thanh điều hướng dưới trên mobile và thanh bên desktop
+01.7 Ẩn hiện widget
+01.8 Sắp xếp widget bằng kéo hoặc nút
+01.9 Chủ đề sáng tối theo hệ thống hoặc thủ công
+01.10 Chế độ bố cục gọn và rộng
+01.11 Nút tạo nhanh mở đúng biểu mẫu trong app con
+01.12 Chế độ riêng tư che nội dung cá nhân khi chia sẻ màn hình
+
+Kịch bản nghiệm thu bắt buộc
+Đổi thứ tự, ẩn thu chi, tạo thẻ từ trang chủ, quay lại và tải lại. Kiểm tra Back, hai tab, storage lỗi, không lộ số tiền trong DOM khi ẩn.
+
+Chia nội bộ thành các nhóm dùng chung mô hình dữ liệu, mỗi nhóm xong chạy kiểm tra liên quan và cập nhật tiến độ. Kết thúc bằng kiểm thử liên kết với đợt trước. Nếu thiếu phụ thuộc, làm phần nền tối thiểu cần thiết, tiếp tục các mục độc lập và ghi đúng ID bị chặn.
