@@ -37,6 +37,8 @@
     </div>
     <div class="form-actions"><button type="button" class="btn btn--primary" id="btn-calc-run">Tính</button></div>
     <p class="tool-result" id="calc-result" aria-live="polite"></p>
+    <div class="calc-history" id="calc-history" aria-label="Lịch sử biểu thức" hidden></div>
+    <div class="form-actions"><button type="button" class="btn btn--ghost btn--small" id="btn-calc-clear-history" hidden>Xóa lịch sử</button></div>
   </section>
 
   <section class="card tool-panel" id="panel-doi-don-vi" data-tool="doi-don-vi" hidden>
@@ -241,7 +243,7 @@
     </div>
     <p class="tool-result" id="img-status" aria-live="polite"></p>
     <p class="list-summary" id="img-info"></p>
-    <img class="img-preview" id="img-preview" alt="Xem trước ảnh sau khi xử lý" hidden>
+    <img class="img-preview" id="img-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E" alt="Xem trước ảnh sau khi xử lý" hidden>
     <div class="form-actions">
       <a class="btn btn--primary" id="img-download" href="#" download="anh-da-xu-ly" hidden>Tải ảnh đã xử lý</a>
     </div>

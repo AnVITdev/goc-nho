@@ -142,3 +142,15 @@ test('08.12 chia 11 người thành 3 nhóm cân bằng, có hạt giống cố 
   assert.equal(core.splitBalanced(people, 12).ok, false);
   assert.deepEqual(core.parseNameList('An, Bình\nChi; An'), ['An', 'Bình', 'Chi']);
 });
+
+test('lịch sử máy tính: làm sạch, khử trùng và giữ tối đa 8 mục mới nhất', () => {
+  assert.deepEqual(core.cleanCalcHistory(null), []);
+  assert.deepEqual(core.cleanCalcHistory([{ expr: '  ', value: 1 }, { expr: '1+1', value: 'x' }, null]), []);
+  let hist = [];
+  for (let i = 1; i <= 10; i++) hist = core.pushCalcHistory(hist, { expr: i + '+' + i, value: i * 2, at: i });
+  assert.equal(hist.length, 8);
+  assert.equal(hist[0].expr, '10+10');
+  hist = core.pushCalcHistory(hist, { expr: '10+10', value: 20, at: 99 });
+  assert.equal(hist.length, 8);
+  assert.equal(hist[0].at, 99);
+});

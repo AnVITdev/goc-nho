@@ -295,8 +295,15 @@
   }
 
   function scheduleAutosave() {
+    updateWordCount();
     window.clearTimeout(autosaveTimer);
     autosaveTimer = window.setTimeout(flushDraft, 600);
+  }
+
+  function updateWordCount() {
+    if (!ui.noteWordcount || !ui.noteBody) return;
+    var wc = core.wordCount(ui.noteBody.value);
+    ui.noteWordcount.textContent = wc.words + ' từ · ' + wc.chars + ' ký tự';
   }
 
   function setTab(preview) {
@@ -421,6 +428,7 @@
     fillEditor(note);
     ui.noteError.textContent = '';
     ui.autosaveStatus.textContent = note && note.updatedAt ? 'Đã lưu lúc ' + fmtTime(note.updatedAt) + '.' : '';
+    updateWordCount();
     setTab(false);
     renderNoteList();
     renderEditorPanels();
@@ -859,6 +867,7 @@
       noteBody: byId('note-body'),
       notePreview: byId('note-preview'),
       autosaveStatus: byId('autosave-status'),
+      noteWordcount: byId('note-wordcount'),
       noteError: byId('note-error'),
       btnSaveNote: byId('btn-save-note'),
       btnDeleteNote: byId('btn-delete-note'),

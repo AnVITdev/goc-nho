@@ -637,6 +637,14 @@
     csvToCardInputs: csvToCardInputs,
     findDuplicates: findDuplicates,
     scoreQuiz: scoreQuiz,
-    applyQuizResults: applyQuizResults
+    applyQuizResults: applyQuizResults,
+    wordCount: function (text) {
+      var t = String(text == null ? '' : text);
+      var trimmed = t.trim();
+      return {
+        words: trimmed ? trimmed.split(/\s+/u).length : 0,
+        chars: Array.from(t).length
+      };
+    }
   };
 });

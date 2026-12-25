@@ -162,3 +162,10 @@ test('HTML độc hại trong CSV vẫn chỉ là văn bản khi tạo thẻ', (
   assert.ok(!html.includes('<img'));
   assert.ok(html.includes('&lt;img'));
 });
+
+test('wordCount đếm từ theo khoảng trắng và ký tự theo điểm mã Unicode', () => {
+  assert.deepEqual(core.wordCount(''), { words: 0, chars: 0 });
+  assert.deepEqual(core.wordCount('  một   hai\nba  '), { words: 3, chars: 16 });
+  assert.deepEqual(core.wordCount('Xin chào thế giới'), { words: 4, chars: 17 });
+  assert.deepEqual(core.wordCount(null), { words: 0, chars: 0 });
+});

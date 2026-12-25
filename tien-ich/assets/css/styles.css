@@ -45,6 +45,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 
 .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; align-items: center; }
 .form-error { color: var(--red); font-weight: 600; min-height: 1.2em; margin: 6px 0; }
 .tool-result { font-size: 19px; font-weight: 700; min-height: 1.5em; overflow-wrap: anywhere; }
+.calc-history { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.calc-history-chip { border: 1.5px solid var(--rule, #c9c2b4); background: #fff; color: inherit; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13.5px; cursor: pointer; min-height: 36px; }
+.calc-history-chip:hover { border-color: var(--ink, #142f49); }
 .list-summary, .card-status { color: var(--ink-soft); }
 .list-empty { color: var(--ink-soft); }
 .timer-display { font-size: clamp(40px, 8vw, 64px); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

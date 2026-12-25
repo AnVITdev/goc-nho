@@ -165,3 +165,26 @@ test('05.11 tổng kết tuần gom thói quen và nhật ký', () => {
   assert.equal(summary.journalDays, 2);
   assert.deepEqual(summary.moodCounts, { tot: 2 });
 });
+
+test('nghỉ mắt bền qua reload: cleanEyeSession và advanceEyeSession tua đúng chu kỳ', () => {
+  assert.equal(core.cleanEyeSession(null), null);
+  assert.equal(core.cleanEyeSession({ phase: 'work', running: true }), null);
+  const paused = core.cleanEyeSession({ phase: 'rest', running: false, remainingMs: 5000, totalMs: 20000 });
+  assert.deepEqual(paused, { phase: 'rest', running: false, endAt: null, remainingMs: 5000, totalMs: 20000 });
+
+  const t0 = 1766419200000;
+  const running = { phase: 'work', running: true, endAt: t0 + 60000, remainingMs: 60000, totalMs: 60000 };
+  const cfg = { workMin: 1, restSec: 20 };
+  const soon = core.advanceEyeSession(running, t0 + 30000, cfg);
+  assert.equal(soon.cyclesEarned, 0);
+  assert.equal(soon.session.phase, 'work');
+  assert.equal(soon.session.remainingMs, 30000);
+  const later = core.advanceEyeSession(running, t0 + 60000 + 20000 + 30000, cfg);
+  assert.equal(later.cyclesEarned, 1);
+  assert.equal(later.session.phase, 'work');
+  assert.equal(later.session.remainingMs, 30000);
+  const norm = core.normalizeState({ habits: [], entries: {}, journal: {}, goals: [], eyeSession: running });
+  assert.equal(norm.eyeSession.running, true);
+  const legacy = core.normalizeState({ habits: [], entries: {}, journal: {}, goals: [] });
+  assert.equal(legacy.eyeSession, null);
+});

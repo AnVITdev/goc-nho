@@ -1115,7 +1115,7 @@
     var months = [];
     for (var i = -5; i <= 0; i++) months.push(core.shiftMonth(state.viewedMonth, i));
     var rows = core.cashflowByMonth(state.transactions, months);
-    var maxAbs = rows.reduce(function (m, r) { return Math.max(m, Math.abs(r.balance)); }, 0) || 1;
+    var maxIE = rows.reduce(function (m, r) { return Math.max(m, r.income, r.expense); }, 0) || 1;
     ui.cashflowList.textContent = '';
     rows.forEach(function (r) {
       var li = el('div', 'cashflow-row');
@@ -1123,11 +1123,19 @@
       li.appendChild(el('span', 'cashflow-text',
         'Thu ' + core.formatVND(r.income) + ' · Chi ' + core.formatVND(r.expense) +
         ' · Chênh lệch ' + core.formatVND(r.balance)));
-      var bar = el('div', 'goal-bar');
-      var fill = el('div', 'goal-bar__fill' + (r.balance < 0 ? ' is-negative' : ''));
-      fill.style.width = Math.round((Math.abs(r.balance) / maxAbs) * 100) + '%';
-      bar.appendChild(fill);
-      li.appendChild(bar);
+      var bars = el('div', 'cashflow-bars');
+      bars.setAttribute('aria-hidden', 'true');
+      var incomeBar = el('div', 'goal-bar cashflow-bar');
+      var incomeFill = el('div', 'goal-bar__fill');
+      incomeFill.style.width = Math.round((r.income / maxIE) * 100) + '%';
+      incomeBar.appendChild(incomeFill);
+      var expenseBar = el('div', 'goal-bar cashflow-bar');
+      var expenseFill = el('div', 'goal-bar__fill is-negative');
+      expenseFill.style.width = Math.round((r.expense / maxIE) * 100) + '%';
+      expenseBar.appendChild(expenseFill);
+      bars.appendChild(incomeBar);
+      bars.appendChild(expenseBar);
+      li.appendChild(bars);
       ui.cashflowList.appendChild(li);
     });
   }

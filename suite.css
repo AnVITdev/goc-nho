@@ -1,7 +1,11 @@
 [hidden]{display:none!important}
-.suite{display:flex;flex-wrap:wrap;justify-content:center;background:#142f49;padding:6px;font:500 14px 'Be Vietnam Pro',sans-serif}
-.suite a{color:white;text-decoration:none;padding:9px 13px;border-radius:7px}
+.suite{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;background:#142f49;padding:6px;font:500 14px 'Be Vietnam Pro',sans-serif}
+.suite::-webkit-scrollbar{display:none}
+.suite a{flex:0 0 auto;white-space:nowrap;color:white;text-decoration:none;padding:11px 14px;border-radius:9px}
 .suite a:hover,.suite a[aria-current]{background:#ffffff26}
+@media (min-width:1024px){.suite{justify-content:center}}
+:focus-visible{outline:3px solid #b8431f;outline-offset:2px}
+::selection{background:#f3c6b3;color:#142f49}
 
 /* ---------- Trang chủ: Góc nhỏ (đợt 01) ---------- */
 .home{--bg:#faf8f1;--ink:#142f49;--card:#ffffff;--line:#142f4933;--muted:#5b6b7c;--accent:#b14325;background:var(--bg);color:var(--ink);font:400 16px/1.6 'Be Vietnam Pro',sans-serif}
@@ -37,13 +41,14 @@ html[data-layout="compact"] .hub-head{padding:16px 0}
 .hub h1{font-size:clamp(36px,5vw,64px);line-height:1.2;letter-spacing:-.05em;margin:7% 0 4%}
 html[data-layout="compact"] .hub h1{font-size:clamp(28px,4vw,44px);margin:5% 0 3%}
 .hub h1 i{font-family:Lora,serif;color:var(--accent)}
-.hub h2{letter-spacing:-.02em;margin:34px 0 14px}
+.hub h2{font-size:24px;line-height:1.25;letter-spacing:-.02em;margin:38px 0 14px}
+.hub h3{font-size:18px;line-height:1.35;letter-spacing:-.01em;margin:22px 0 10px}
 
 .hub-btn{display:inline-block;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
 .hub-btn:hover{background:#142f4914}
 .hub-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .hub-btn--primary{background:var(--ink);color:var(--bg)}
-.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .icon-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .icon-btn:disabled{opacity:.4;cursor:default}
 

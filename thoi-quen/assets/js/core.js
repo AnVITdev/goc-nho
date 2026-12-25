@@ -604,6 +604,59 @@
     return out;
   }
 
+  function cleanEyeSession(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var running = raw.running === true;
+    var endAt = Number(raw.endAt);
+    var remainingMs = Number(raw.remainingMs);
+    var totalMs = Number(raw.totalMs);
+    if (running && !(isFinite(endAt) && endAt > 0)) return null;
+    if (!isFinite(remainingMs) || remainingMs < 0) remainingMs = 0;
+    if (!isFinite(totalMs) || totalMs < 0) totalMs = 0;
+    if (totalMs > 0 && remainingMs > totalMs) remainingMs = totalMs;
+    return {
+      phase: raw.phase === 'rest' ? 'rest' : 'work',
+      running: running,
+      endAt: running ? Math.floor(endAt) : null,
+      remainingMs: Math.floor(remainingMs),
+      totalMs: Math.floor(totalMs)
+    };
+  }
+
+  function advanceEyeSession(session, nowMs, cfg) {
+    var clean = cleanEyeSession(session);
+    if (!clean) return { session: null, cyclesEarned: 0 };
+    var workMin = cfg && isFinite(Number(cfg.workMin)) ? Number(cfg.workMin) : 20;
+    var restSec = cfg && isFinite(Number(cfg.restSec)) ? Number(cfg.restSec) : 20;
+    if (!(workMin >= 1 && workMin <= 180)) workMin = 20;
+    if (!(restSec >= 5 && restSec <= 600)) restSec = 20;
+    var workMs = workMin * 60000;
+    var restMs = restSec * 1000;
+    var out = {
+      phase: clean.phase, running: clean.running, endAt: clean.endAt,
+      remainingMs: clean.remainingMs, totalMs: clean.totalMs
+    };
+    if (!out.running || !out.endAt) return { session: out, cyclesEarned: 0 };
+    var now = isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    var earned = 0;
+    var guard = 0;
+    while (out.endAt <= now && guard < 5000) {
+      if (out.phase === 'work') {
+        out.phase = 'rest';
+        out.totalMs = restMs;
+        out.endAt += restMs;
+      } else {
+        earned += 1;
+        out.phase = 'work';
+        out.totalMs = workMs;
+        out.endAt += workMs;
+      }
+      guard += 1;
+    }
+    out.remainingMs = Math.max(0, out.endAt - now);
+    return { session: out, cyclesEarned: earned };
+  }
+
   function normalizeState(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     var habits = cleanHabits(raw.habits);
@@ -615,7 +668,8 @@
       journal: cleanJournal(raw.journal),
       goals: cleanGoals(raw.goals),
       nextWeekPlan: cleanPlanItems(raw.nextWeekPlan),
-      eye: cleanEye(raw.eye)
+      eye: cleanEye(raw.eye),
+      eyeSession: cleanEyeSession(raw.eyeSession)
     };
   }
 
@@ -658,6 +712,8 @@
     generateNextWeekPlan: generateNextWeekPlan,
     weeklySummary: weeklySummary,
     cleanEye: cleanEye,
+    cleanEyeSession: cleanEyeSession,
+    advanceEyeSession: advanceEyeSession,
     normalizeState: normalizeState
   };
 });

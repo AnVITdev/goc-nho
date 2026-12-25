@@ -428,6 +428,30 @@
     return out;
   }
 
+  var CALC_HISTORY_MAX = 8;
+
+  function cleanCalcHistory(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    var seen = {};
+    list.forEach(function (raw) {
+      if (!raw || typeof raw !== 'object') return;
+      var expr = typeof raw.expr === 'string' ? raw.expr.trim().slice(0, 120) : '';
+      var value = Number(raw.value);
+      var at = Number(raw.at);
+      if (!expr || !isFinite(value)) return;
+      if (seen[expr]) return;
+      seen[expr] = true;
+      out.push({ expr: expr, value: value, at: isFinite(at) ? Math.floor(at) : 0 });
+    });
+    return out.slice(0, CALC_HISTORY_MAX);
+  }
+
+  function pushCalcHistory(list, entry) {
+    var cleaned = cleanCalcHistory([entry].concat(Array.isArray(list) ? list : []));
+    return cleaned;
+  }
+
   function validateCountdown(input, nowMs) {
     input = input || {};
     var errors = {};
@@ -670,6 +694,9 @@
     lapSplits: lapSplits,
     cleanCountdown: cleanCountdown,
     cleanCountdowns: cleanCountdowns,
+    cleanCalcHistory: cleanCalcHistory,
+    pushCalcHistory: pushCalcHistory,
+    CALC_HISTORY_MAX: CALC_HISTORY_MAX,
     validateCountdown: validateCountdown,
     remainingMs: remainingMs,
     foldText: foldText,

@@ -15,14 +15,69 @@
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
 
+  var CALC_KEY = 'tien-ich/v1';
+
+  function loadCalcHistory() {
+    try {
+      var raw = window.localStorage.getItem(CALC_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      return core.cleanCalcHistory(parsed && parsed.calcHistory);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveCalcHistory(items) {
+    var obj = {};
+    try {
+      var raw = window.localStorage.getItem(CALC_KEY);
+      obj = raw ? JSON.parse(raw) : {};
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
+    } catch (e) {
+      obj = {};
+    }
+    obj.calcHistory = items;
+    try {
+      window.localStorage.setItem(CALC_KEY, JSON.stringify(obj));
+    } catch (e) { /* bỏ qua, lịch sử vẫn hiển thị trong phiên */ }
+  }
+
   window.TienIchTools['may-tinh'] = function () {
     var input = byId('calc-expr');
     var result = byId('calc-result');
+    var historyBox = byId('calc-history');
+    var clearBtn = byId('btn-calc-clear-history');
+    var history = loadCalcHistory();
+
+    function renderHistory() {
+      if (!historyBox) return;
+      historyBox.textContent = '';
+      historyBox.hidden = !history.length;
+      if (clearBtn) clearBtn.hidden = !history.length;
+      history.forEach(function (item) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'calc-history-chip';
+        btn.textContent = item.expr + ' = ' + fmtNum(item.value);
+        btn.title = 'Dùng lại biểu thức này';
+        btn.addEventListener('click', function () {
+          input.value = item.expr;
+          run();
+          input.focus();
+        });
+        historyBox.appendChild(btn);
+      });
+    }
+
     function run() {
       var res = core.evaluateExpression(input.value);
       if (res.ok) {
         result.style.color = '';
         result.textContent = '= ' + fmtNum(res.value);
+        history = core.pushCalcHistory(history, { expr: input.value, value: res.value, at: Date.now() });
+        saveCalcHistory(history);
+        renderHistory();
       } else {
         result.style.color = '#b14325';
         result.textContent = 'Lỗi: ' + res.error;
@@ -35,6 +90,14 @@
         run();
       }
     });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        history = [];
+        saveCalcHistory(history);
+        renderHistory();
+      });
+    }
+    renderHistory();
   };
 
   var UNIT_LABELS = {

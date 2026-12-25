@@ -50,7 +50,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 
 .note-list, .mini-list { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .note-item { width: 100%; text-align: left; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink); padding: 10px 12px; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
 .note-item:hover { border-color: var(--blue); }
-.note-item.is-active { border-color: var(--blue); box-shadow: inset 3px 0 0 var(--blue); }
+.note-item.is-active { border-color: var(--blue); background: #eaf1f9; }
 .note-item__title { font-weight: 700; }
 .note-item__meta { color: var(--ink-soft); font-size: 13px; }
 .subject-head { font-weight: 800; margin: 10px 0 0; }
@@ -68,6 +68,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 
 .md-preview pre code { background: transparent; padding: 0; }
 .md-preview mark { background: #ffe08a; padding: 0 4px; border-radius: 4px; }
 .autosave-status { color: var(--ink-soft); font-size: 13px; min-height: 1.2em; margin: 4px 0; }
+.wordcount-status { color: var(--ink-soft); font-size: 12.5px; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .note-links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
 .mini-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px; background: #fff; }

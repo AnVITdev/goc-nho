@@ -147,6 +147,7 @@
         goals: state.goals,
         nextWeekPlan: state.nextWeekPlan,
         eye: state.eye,
+        eyeSession: state.eyeSession || null,
         isSample: state.isSample === true
       }));
       if (ui.storageWarning) ui.storageWarning.hidden = true;
@@ -475,6 +476,7 @@
       eye.totalMs = eyeTotalFor('rest', cfg);
       eye.remainingMs = eye.totalMs;
       eye.endAt = Date.now() + eye.remainingMs;
+      saveEyeSession();
       announce('Đã tới giờ nghỉ mắt. Hãy nhìn xa khoảng 6 mét.');
     } else {
       var t = today();
@@ -485,11 +487,11 @@
       state.eye.workMin = cfg.workMin;
       state.eye.restSec = cfg.restSec;
       state.eye.day = t;
-      saveState();
       eye.phase = 'work';
       eye.totalMs = eyeTotalFor('work', cfg);
       eye.remainingMs = eye.totalMs;
       eye.endAt = Date.now() + eye.remainingMs;
+      saveEyeSession();
       announce('Đã hoàn thành một chu kỳ nghỉ mắt hôm nay: ' + state.eye.cycles + '.');
     }
     renderEye();
@@ -513,6 +515,7 @@
       eye.running = false;
       eye.endAt = 0;
       stopEyeTick();
+      saveEyeSession();
       renderEye();
       announce('Đã tạm dừng bộ đếm nghỉ mắt.');
       return;
@@ -526,6 +529,7 @@
     eye.running = true;
     stopEyeTick();
     eye.tickId = window.setInterval(tickEye, 200);
+    saveEyeSession();
     renderEye();
     announce('Đã bắt đầu: ' + cfg.workMin + ' phút làm việc, ' + cfg.restSec + ' giây nghỉ mắt.');
   }
@@ -538,8 +542,61 @@
     eye.endAt = 0;
     eye.totalMs = eyeTotalFor('work', cfg);
     eye.remainingMs = eye.totalMs;
+    state.eyeSession = null;
+    saveState();
     renderEye();
     announce('Đã đặt lại bộ đếm nghỉ mắt.');
+  }
+
+  function saveEyeSession() {
+    var cfg = eyeConfig();
+    if (!state.eye || typeof state.eye !== 'object') {
+      state.eye = { workMin: cfg.workMin, restSec: cfg.restSec, cycles: 0, day: today() };
+    }
+    state.eye.workMin = cfg.workMin;
+    state.eye.restSec = cfg.restSec;
+    state.eyeSession = {
+      phase: eye.phase,
+      running: eye.running,
+      endAt: eye.running ? eye.endAt : null,
+      remainingMs: eye.running ? eyeRemainingMs() : Math.max(0, eye.remainingMs),
+      totalMs: eye.totalMs
+    };
+    saveState();
+  }
+
+  function restoreEyeSession() {
+    var sess = state.eyeSession;
+    if (!sess || typeof sess !== 'object') return;
+    var cfg = {
+      workMin: state.eye && state.eye.workMin ? state.eye.workMin : 20,
+      restSec: state.eye && state.eye.restSec ? state.eye.restSec : 20
+    };
+    if (sess.running && sess.endAt) {
+      var adv = core.advanceEyeSession(sess, Date.now(), cfg);
+      if (!adv.session) return;
+      if (adv.cyclesEarned > 0) {
+        var t = today();
+        if (!state.eye || state.eye.day !== t) {
+          state.eye = { workMin: cfg.workMin, restSec: cfg.restSec, cycles: 0, day: t };
+        }
+        state.eye.cycles = (state.eye.cycles || 0) + adv.cyclesEarned;
+      }
+      eye.phase = adv.session.phase;
+      eye.totalMs = adv.session.totalMs || eyeTotalFor(adv.session.phase, cfg);
+      eye.endAt = adv.session.endAt;
+      eye.remainingMs = adv.session.remainingMs;
+      eye.running = true;
+      stopEyeTick();
+      eye.tickId = window.setInterval(tickEye, 200);
+      saveEyeSession();
+    } else {
+      eye.phase = sess.phase === 'rest' ? 'rest' : 'work';
+      eye.totalMs = sess.totalMs || eyeTotalFor(eye.phase, cfg);
+      eye.remainingMs = Math.min(Math.max(0, sess.remainingMs || 0), eye.totalMs);
+      eye.running = false;
+      eye.endAt = 0;
+    }
   }
 
   /* ---------- Nhật ký ngày ---------- */
@@ -1007,6 +1064,7 @@
     renderSummary();
     renderPlan();
     renderGoals();
+    restoreEyeSession();
     renderEye();
     var hashHabit = /^#habit-(.+)$/.exec(window.location.hash || '');
     if (hashHabit && !byId('habit-' + hashHabit[1])) {
