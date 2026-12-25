@@ -204,6 +204,14 @@ Ký hiệu: **GUI** = đã thao tác thật trên giao diện; **Logic** = test 
 2. Kéo thả HTML5 chưa được kiểm chứng bằng tự động hóa trong đợt này (xem trên); chức năng có đường thay thế bằng nút bấm/bàn phím đã kiểm.
 3. Nhịp Học không tự tải lại danh sách khi tab khác ghi (xem trên).
 
+## Bổ sung 25/12/2026 — nâng cấp UI/UX (Impeccable) và mở rộng tính năng
+
+- Audit bằng Impeccable detector trên 9 trang: 112 phát hiện → sau khi sửa còn 9 (toàn bộ là lựa chọn bản sắc có chủ đích: nền giấy kem, lưới kẻ ô GPA, lưới giờ lịch tuần, serif nghiêng trang chủ, nhãn lặp trong thẻ đồng hồ).
+- Đã sửa: tương phản chữ nút chính/placeholder đạt ≥4.5:1; chữ chức năng tối thiểu 12px; bóng cứng → bóng mềm; bậc tiêu đề rõ hơn (trang chủ h2 24px/h3 18px, Nhịp Học và Sổ Thu Chi tiêu đề mục 22–24px); điều hướng `.suite` một hàng cuộn ngang, vùng chạm tối thiểu 40px, focus-visible và màu chọn văn bản toàn cục; Sổ Thu Chi đưa tổng quan tháng lên đầu lưới; Thực Đơn đưa lịch tuần lên trước biểu mẫu trên màn hẹp; bỏ viềnstripe giả ở thẻ đang lật/ghi chú đang chọn; ảnh xem trước thiếu `src`.
+- Mở rộng: nghỉ mắt 20–20–20 lưu bền qua reload kèm tua chu kỳ (`advanceEyeSession`); dòng tiền 6 tháng thành cặp cột thu/chi; Ghi chú hiện số từ/ký tự khi soạn; Máy tính lưu lịch sử 8 biểu thức. Test: 109/109 đạt. SW cache v3.
+- Kiểm thử thật trên Vercel phát hiện thêm một lỗi có sẵn từ đợt 05: `renderJournal` ở Thói Quen gọi `fmtTime` không tồn tại, làm khởi tạo dừng giữa chừng (các khối sau nhật ký không vẽ ở lần tải đầu, nghỉ mắt không khôi phục được). Đã bổ sung `fmtTime` và phòng thủ lệch phiên bản lõi/giao diện; kiểm lại trên Vercel: console sạch ở cả 9 trang, nghỉ mắt chạy tiếp đúng sau reload, lịch sử máy tính còn nguyên sau reload.
+- Kết quả kiểm GUI trên Vercel (goc-nho-ochre.vercel.app): trang chủ, Nhịp Học (đồng hồ chạy), Thẻ Nhớ (lật thẻ), Sổ Thu Chi (tổng quan lên đầu, ghi khoản 50.000 ₫ trước đó), Thực Đơn (lịch tuần lên đầu), Thói Quen (nghỉ mắt bền), Hộp Tiện Ích (lịch sử biểu thức) — 0 lỗi console ở lần tải mới trên cả 9 trang.
+
 ## Kết luận
 
 - **Không có lỗi chặn phát hành.** Ba lỗi phát hiện trong đợt QA (ghi nháp Thực Đơn vào Sổ, thông báo thi thử ẩn, favicon 404) đã sửa và kiểm lại trên GUI.
