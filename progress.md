@@ -1,7 +1,7 @@
 # Góc nhỏ MIX — tiến độ thực thi
 
-**Tiếp theo** — Đã xong QA đợt 12 (xem `MIX/QA.md`). Việc còn lại ngoài phạm vi: chạy `13-RELEASE` khi được chỉ đạo riêng; các mục “chưa chạy được” trong QA.md (kéo thả HTML5 bằng tự động hóa, bản in, ép lỗi nhập sao lưu) nếu muốn kiểm bổ sung.
-**Đang làm** — Hoàn tất QA; không còn nhóm đang triển khai.
+**Tiếp theo** — Đợt mở rộng người đi làm đã triển khai và kiểm thử; việc còn lại ngoài phạm vi: chạy `13-RELEASE` khi được chỉ đạo riêng; các mục “chưa chạy được” trong QA.md (kéo thả HTML5 bằng tự động hóa, bản in, ép lỗi nhập sao lưu) nếu muốn kiểm bổ sung.
+**Đang làm** — Hoàn tất đợt mở rộng cho người đi làm (Văn phòng/Ứng tuyển/Biên bản/OKR); không còn nhóm đang triển khai.
 **Cách đọc** — [ ] chưa làm, [~] đang làm, [i] đã triển khai chưa xác minh đầy đủ, [x] đã kiểm chứng, [!] bị chặn kèm lý do. Cập nhật tại chỗ. Xem bằng chứng 01–02 trong MIX/STATE.md, bản ghi lịch sử trước khi chuyển sang tệp này.
 
 ## Kiểm thử còn thiếu của 01–02
@@ -163,6 +163,14 @@
 - [x] 10.11 Thùng rác dùng chung cho bản ghi hỗ trợ khôi phục — GUI: xóa ghi chú “Ghi chú khay QA” sinh mục ở thùng rác dùng chung, bấm Khôi phục ở Trung tâm dữ liệu đưa ghi chú trở lại Ghi chú.
 - [x] 10.12 Trung tâm chẩn đoán dữ liệu hỏng và tải bản gốc — GUI: làm hỏng `tien-ich/v1`, chẩn đoán báo “Hỏng: không đọc được JSON” và tải được `goc-nho-hong-tien-ich.txt` chứa văn bản gốc.
 
+
+## Mở rộng cho người đi làm (ngoài CATALOG 120, từ 25/12/2026)
+
+- [x] Trang lớn **Văn Phòng Hôm Nay** (`van-phong/`) — tổng hợp chỉ đọc: việc hôm nay + quá hạn + hộp thư (Nhịp Học), thẻ đến hạn, phỏng vấn sắp tới/quá hạn, họp hôm nay, tiến độ OKR quý, tiền tháng (tuân thủ che tiền/chế độ riêng tư); widget trang chủ “việc cần xử lý hôm nay”.
+- [x] Trang con **Ứng Tuyển** (`ung-tuyen/v1`, `UngTuyenCore`) — hồ sơ theo 8 giai đoạn, ngày gửi/phỏng vấn, lương mong muốn, thống kê đường ống, cảnh báo phỏng vấn quá hạn, đổi giai đoạn nhanh, tìm không dấu, xóa vào thùng rác dùng chung, liên kết sâu `#job-<id>`.
+- [x] Trang con **Biên Bản Họp** (`bien-ban/v1`, `BienBanCore`) — tiêu đề/ngày/người tham dự/quyết định/đầu việc (Việc | Người phụ trách), tick xong đầu việc, nút tạo việc vào Nhịp Học chống trùng theo nội dung+ngày, tìm không dấu, thùng rác dùng chung, `#meeting-<id>`.
+- [x] Trang con **Mục Tiêu Quý OKR** (`okr/v1`, `OkrCore`) — mục tiêu theo quý, KR đo được (bắt đầu/đích/hiện tại/đơn vị, hỗ trợ cả đích giảm), cập nhật hiện tại tại chỗ, tiến độ 0–100%, thống kê quý, thùng rác dùng chung, `#okr-<id>`.
+- [x] Tích hợp chung: đăng ký TOOLS nhóm “Công việc”, widget + tìm kiếm liên ứng dụng (loại job/meeting/okr), module sao lưu/gộp theo ID/chẩn đoán/dung lượng, khôi phục thùng rác dùng chung, điều hướng `.suite` ở mọi trang, precache SW v4; sửa kèm khôi phục Thói Quen giữ `eyeSession`.
 
 ## Nghiệm thu
 - [x] Kiểm tra lại các mục tồn, chạy MIX/12-QA.txt và sửa lỗi — đã chạy toàn bộ, sửa 3 lỗi (ghi nháp Thực Đơn vào Sổ, thông báo thi thử bị ẩn, favicon 404 ở 4 trang + nâng SW cache v2).

@@ -192,6 +192,36 @@
         sub: 'Máy tính, chuyển đổi, hẹn giờ và công cụ văn bản chạy cục bộ.'
       };
     }
+    if (tool.id === 'van-phong') {
+      var parts = [];
+      if (r.meetingsToday) parts.push(r.meetingsToday + ' họp hôm nay');
+      if (r.interviewsSoon || r.interviewsOverdue) parts.push(((r.interviewsSoon || 0) + (r.interviewsOverdue || 0)) + ' phỏng vấn sắp tới');
+      if (r.okrObjectives) parts.push('OKR quý này ' + Math.round((r.okrProgress || 0) * 100) + '%');
+      return {
+        metric: r.value + ' việc cần xử lý hôm nay',
+        sub: parts.length ? parts.join(' · ') + '.' : 'Mở Văn phòng để xem tổng hợp ngày làm việc.'
+      };
+    }
+    if (tool.id === 'ung-tuyen') {
+      return {
+        metric: r.interviewing + ' hồ sơ đang phỏng vấn',
+        sub: (r.interviewsSoon || 0) + (r.interviewsOverdue || 0) > 0
+          ? (r.interviewsSoon || 0) + ' buổi sắp tới trong 7 ngày' + (r.interviewsOverdue ? ' · ' + r.interviewsOverdue + ' buổi quá hạn ngày' : '') + '.'
+          : r.total + ' hồ sơ · ' + r.offers + ' offer.'
+      };
+    }
+    if (tool.id === 'bien-ban') {
+      return {
+        metric: r.meetingsToday + ' biên bản họp hôm nay',
+        sub: r.meetingsToday > 0 ? 'Xem quyết định và đầu việc đã chốt.' : 'Hôm nay không có họp nào được ghi biên bản.'
+      };
+    }
+    if (tool.id === 'okr') {
+      return {
+        metric: 'OKR quý này ' + Math.round((r.value || 0) * 100) + '%',
+        sub: r.objectives + ' mục tiêu · ' + r.doneKeyResults + '/' + r.keyResults + ' kết quả then chốt hoàn thành.'
+      };
+    }
     if (tool.id === 'thuc-don-tuan') {
       if (r.recipes === 0) return { metric: 'Chưa có món nào', sub: 'Thêm món đầu tiên vào kho công thức.' };
       return {
@@ -1571,7 +1601,35 @@
           version: 1, habits: freshThoi.state.habits, entries: freshThoi.state.entries,
           journal: freshThoi.state.journal, goals: freshThoi.state.goals,
           nextWeekPlan: freshThoi.state.nextWeekPlan, eye: freshThoi.state.eye,
+          eyeSession: freshThoi.state.eyeSession || null,
           isSample: freshThoi.isSample
+        });
+      }
+    } else if (item.module === 'ung-tuyen') {
+      var freshUng = freshAppState('ung-tuyen/v1', window.UngTuyenCore);
+      if (freshUng.error) { message = freshUng.error; }
+      else {
+        if (!freshUng.state.applications.some(function (x) { return x.id === snap.id; })) freshUng.state.applications.push(snap);
+        done = writeModuleState('ung-tuyen/v1', {
+          version: 1, applications: freshUng.state.applications, isSample: freshUng.isSample
+        });
+      }
+    } else if (item.module === 'bien-ban') {
+      var freshBien = freshAppState('bien-ban/v1', window.BienBanCore);
+      if (freshBien.error) { message = freshBien.error; }
+      else {
+        if (!freshBien.state.meetings.some(function (x) { return x.id === snap.id; })) freshBien.state.meetings.push(snap);
+        done = writeModuleState('bien-ban/v1', {
+          version: 1, meetings: freshBien.state.meetings, isSample: freshBien.isSample
+        });
+      }
+    } else if (item.module === 'okr') {
+      var freshOkr = freshAppState('okr/v1', window.OkrCore);
+      if (freshOkr.error) { message = freshOkr.error; }
+      else {
+        if (!freshOkr.state.objectives.some(function (x) { return x.id === snap.id; })) freshOkr.state.objectives.push(snap);
+        done = writeModuleState('okr/v1', {
+          version: 1, objectives: freshOkr.state.objectives, isSample: freshOkr.isSample
         });
       }
     } else {

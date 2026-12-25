@@ -1,0 +1,40 @@
+/* Văn phòng hôm nay — trang lớn tổng hợp, chỉ đọc. */
+:root {
+  --ink: #142f49;
+  --ink-soft: #42566b;
+  --rule: #d8dde3;
+  --accent: #b8431f;
+}
+body { margin: 0; background: #f4f6f8; color: var(--ink); font: 400 15.5px/1.55 'Be Vietnam Pro', sans-serif; }
+.wrap { width: min(1120px, 93%); margin: 0 auto; }
+.topbar { padding: 26px 0 6px; }
+.brand__name { margin: 0; font-family: Lora, serif; font-size: clamp(1.8rem, 3.6vw, 2.5rem); letter-spacing: -0.02em; line-height: 1.15; }
+.brand__tagline { margin: 6px 0 0; color: var(--ink-soft); font-size: 15px; }
+.card { background: #fff; border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 5px 14px rgba(20, 48, 77, 0.10); padding: clamp(16px, 2.6vw, 24px); margin: 0; }
+.hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px 0 8px; align-items: start; }
+.hub-card--wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .hub-grid { grid-template-columns: 1fr; } }
+.hub-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-title { margin: 0 0 12px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.hub-card__link { font-weight: 600; font-size: 14px; color: var(--accent); text-decoration: none; padding: 6px 2px; }
+.hub-card__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hub-empty, .hub-note { color: var(--ink-soft); font-size: 14.5px; margin: 0; }
+.hub-note { margin-top: 10px; }
+.hub-big { margin: 0; font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.hub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hub-list__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--rule); font-size: 15px; }
+.hub-list__row:last-child { border-bottom: 0; }
+.hub-list__row--overdue .hub-list__text, .hub-list__row--overdue .hub-list__link { color: #b14325; font-weight: 600; }
+.hub-list__text { min-width: 0; overflow-wrap: anywhere; }
+.hub-list__link { color: var(--ink); font-weight: 600; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
+.hub-list__link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.hub-list__tag { flex: none; color: var(--ink-soft); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goal-bar { height: 9px; border-radius: 999px; background: var(--rule, #d5dee7); overflow: hidden; margin-top: 12px; }
+.goal-bar__fill { height: 100%; background: #2f7d5b; }
+.hub-money-list { list-style: none; margin: 0; padding: 0; }
+.hub-money-row { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px dashed var(--rule); font-size: 15px; }
+.hub-money-row:last-child { border-bottom: 0; }
+.hub-money-row__value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.footer { padding: 14px 0 34px; color: var(--ink-soft); font-size: 13px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--ink); color: #fff; padding: 10px 16px; z-index: 100; border-radius: 0 0 10px 0; }
+.skip-link:focus { left: 0; }

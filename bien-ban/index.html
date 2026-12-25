@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Biên Bản Họp — Quyết định và đầu việc sau họp</title>
+  <meta name="description" content="Ghi biên bản họp: người tham dự, quyết định, đầu việc — chuyển đầu việc thành nhiệm vụ trong Nhịp Học.">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="../suite.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"><meta name="theme-color" content="#142f49"></head>
+<body>
+<nav class="suite" aria-label="Các ứng dụng">
+  <a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html">Nhịp Học</a><a href="../the-nho/index.html">Thẻ Nhớ</a><a href="../gpa-la-ban/index.html">GPA La Bàn</a><a href="../so-thu-chi/index.html">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html">Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="../van-phong/index.html">Văn phòng</a><a href="../ung-tuyen/index.html">Ứng tuyển</a><a href="index.html" aria-current="page">Biên bản</a><a href="../okr/index.html">Mục tiêu quý</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a>
+</nav>
+<a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <div class="brand__text">
+      <h1 class="brand__name">Biên bản họp</h1>
+      <p class="brand__tagline">Chốt quyết định, giao đầu việc — xong họp là có việc trong lịch.</p>
+    </div>
+    <p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="card sheet" aria-labelledby="meeting-form-title">
+    <h2 class="section-title" id="meeting-form-title">Ghi biên bản mới</h2>
+    <form id="meeting-form" novalidate>
+      <div class="form-grid">
+        <div class="field field--wide">
+          <label for="meeting-title">Tiêu đề cuộc họp *</label>
+          <input type="text" id="meeting-title" maxlength="120" placeholder="VD: Họp giao ban tuần 4" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="meeting-day">Ngày họp</label>
+          <input type="date" id="meeting-day">
+        </div>
+        <div class="field">
+          <label for="meeting-attendees">Người tham dự (mỗi người một dòng)</label>
+          <textarea id="meeting-attendees" rows="3" placeholder="Nguyễn Văn A&#10;Trần Thị B"></textarea>
+        </div>
+        <div class="field field--wide">
+          <label for="meeting-decisions">Quyết định đã chốt (mỗi dòng một quyết định)</label>
+          <textarea id="meeting-decisions" rows="3" placeholder="Chốt ra mắt bản thử vào thứ Sáu&#10;Ngân sách bổ sung 5 triệu cho quảng cáo"></textarea>
+        </div>
+        <div class="field field--wide">
+          <label for="meeting-actions">Đầu việc sau họp (mỗi dòng: Việc | Người phụ trách)</label>
+          <textarea id="meeting-actions" rows="3" placeholder="Hoàn thiện báo cáo doanh thu | Nguyễn Văn A&#10;Đặt lịch quay video sản phẩm"></textarea>
+        </div>
+        <div class="field field--wide">
+          <label for="meeting-note">Ghi chú thêm</label>
+          <textarea id="meeting-note" rows="2" maxlength="1000" placeholder="Thảo luận còn mở, tài liệu đính kèm…"></textarea>
+        </div>
+      </div>
+      <p class="form-error" id="meeting-error" role="alert"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary" id="btn-save-meeting">Lưu biên bản</button>
+        <button type="button" class="btn btn--ghost" id="btn-cancel-edit-meeting" hidden>Hủy sửa</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card sheet" aria-labelledby="meetings-title">
+    <div class="section-head-row">
+      <h2 class="section-title" id="meetings-title">Các biên bản đã lưu</h2>
+      <div class="field field--search">
+        <label for="meeting-search">Tìm biên bản</label>
+        <input type="search" id="meeting-search" placeholder="VD: tên người, quyết định, đầu việc…">
+      </div>
+    </div>
+    <p class="status-line" id="meeting-status" aria-live="polite"></p>
+    <ul class="meeting-list" id="meeting-list"></ul>
+    <p class="empty-note" id="meeting-empty" hidden>Chưa có biên bản nào khớp. Ghi biên bản đầu tiên ở biểu mẫu phía trên.</p>
+  </section>
+
+  <footer class="wrap footer">
+    <p>Biên bản họp · Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi đi đâu cả.</p>
+  </footer>
+</main>
+<p class="sr-only" id="sr-status" aria-live="polite"></p>
+<script src="../shared-trash.js"></script>
+<script src="../nhip-hoc/assets/js/core.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../register-sw.js"></script>
+</body>
+</html>

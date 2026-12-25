@@ -38,6 +38,9 @@
   var GHI_CHU_KEY = 'ghi-chu/v1';
   var THOI_QUEN_KEY = 'thoi-quen/v1';
   var TIEN_ICH_KEY = 'tien-ich/v1';
+  var UNG_TUYEN_KEY = 'ung-tuyen/v1';
+  var BIEN_BAN_KEY = 'bien-ban/v1';
+  var OKR_KEY = 'okr/v1';
   var HOME_PREFS_KEY = 'goc-nho-home/v1';
 
   var STORAGE_KEYS = {
@@ -48,7 +51,10 @@
     thucDon: THUC_DON_KEY,
     ghiChu: GHI_CHU_KEY,
     thoiQuen: THOI_QUEN_KEY,
-    tienIch: TIEN_ICH_KEY
+    tienIch: TIEN_ICH_KEY,
+    ungTuyen: UNG_TUYEN_KEY,
+    bienBan: BIEN_BAN_KEY,
+    okr: OKR_KEY
   };
 
   /* ---------- Đăng ký công cụ (nguồn chung cho trang chủ) ---------- */
@@ -95,6 +101,30 @@
       group: 'Đời sống', widget: 'thoiQuen', accent: '#b8e6c9',
       description: 'Thói quen theo ngày, chuỗi có ngày nghỉ và nhật ký.',
       quickHref: 'thoi-quen/index.html#habit-name', quickLabel: 'Thêm thói quen'
+    },
+    {
+      id: 'van-phong', name: 'Văn Phòng Hôm Nay', href: 'van-phong/index.html',
+      group: 'Công việc', widget: 'vanPhong', accent: '#bcd8ff',
+      description: 'Trang lớn tổng hợp ngày làm việc: việc hôm nay, họp, phỏng vấn, mục tiêu quý và tiền tháng.',
+      quickHref: 'van-phong/index.html', quickLabel: 'Mở văn phòng hôm nay'
+    },
+    {
+      id: 'ung-tuyen', name: 'Ứng Tuyển', href: 'ung-tuyen/index.html',
+      group: 'Công việc', widget: 'ungTuyen', accent: '#ffd9c2',
+      description: 'Theo dõi hồ sơ theo giai đoạn, lịch phỏng vấn và mức lương mong muốn.',
+      quickHref: 'ung-tuyen/index.html#job-company', quickLabel: 'Thêm hồ sơ ứng tuyển'
+    },
+    {
+      id: 'bien-ban', name: 'Biên Bản Họp', href: 'bien-ban/index.html',
+      group: 'Công việc', widget: 'bienBan', accent: '#d3e7ff',
+      description: 'Ghi quyết định và đầu việc sau họp, chuyển đầu việc thành nhiệm vụ.',
+      quickHref: 'bien-ban/index.html#meeting-title', quickLabel: 'Ghi biên bản mới'
+    },
+    {
+      id: 'okr', name: 'Mục Tiêu Quý', href: 'okr/index.html',
+      group: 'Công việc', widget: 'okr', accent: '#cdeeda',
+      description: 'Mục tiêu theo quý với kết quả then chốt đo được và tiến độ thực tế.',
+      quickHref: 'okr/index.html#okr-title', quickLabel: 'Thêm mục tiêu quý'
     },
     {
       id: 'tien-ich', name: 'Hộp Tiện Ích', href: 'tien-ich/index.html',
@@ -308,6 +338,21 @@
   function resolveTienIchCore(options) {
     var c = coreOption(options, ['tienIchCore', 'TienIchCore', 'tienIch']);
     return c || defaultCore('TienIchCore', './tien-ich/assets/js/core.js');
+  }
+
+  function resolveUngTuyenCore(options) {
+    var c = coreOption(options, ['ungTuyenCore', 'UngTuyenCore', 'ungTuyen']);
+    return c || defaultCore('UngTuyenCore', './ung-tuyen/assets/js/core.js');
+  }
+
+  function resolveBienBanCore(options) {
+    var c = coreOption(options, ['bienBanCore', 'BienBanCore', 'bienBan']);
+    return c || defaultCore('BienBanCore', './bien-ban/assets/js/core.js');
+  }
+
+  function resolveOkrCore(options) {
+    var c = coreOption(options, ['okrCore', 'OkrCore', 'okr']);
+    return c || defaultCore('OkrCore', './okr/assets/js/core.js');
   }
 
   function errorSuffix(e) {
@@ -682,6 +727,142 @@
     return { status: 'ok', value: active, countdowns: active, error: null };
   }
 
+  function summarizeUngTuyenWith(storage, day, core) {
+    function blank(status, error) {
+      return { status: status, value: null, total: null, interviewing: null, offers: null, interviewsSoon: null, interviewsOverdue: null, error: error };
+    }
+    if (!day) return blank('error', 'Ngày hôm nay không hợp lệ.');
+    if (!core || typeof core.normalizeState !== 'function' || typeof core.pipelineStats !== 'function') {
+      return blank('error', 'Thiếu UngTuyenCore hợp lệ.');
+    }
+    var read = readStoredJson(storage, UNG_TUYEN_KEY);
+    if (read.status === 'empty') return blank('empty', null);
+    if (read.status === 'error') return blank('error', read.error);
+    var state = null;
+    try { state = core.normalizeState(read.value); } catch (e) {
+      return blank('error', 'Không chuẩn hóa được dữ liệu Ứng tuyển.' + errorSuffix(e));
+    }
+    if (!state || typeof state !== 'object' || !Array.isArray(state.applications)) {
+      return blank('error', 'Dữ liệu Ứng tuyển không hợp lệ.');
+    }
+    var stats;
+    try { stats = core.pipelineStats(state, day); } catch (e) {
+      return blank('error', 'Không tính được đường ống ứng tuyển.' + errorSuffix(e));
+    }
+    return {
+      status: 'ok', value: stats.interviewing, total: stats.total,
+      interviewing: stats.interviewing, offers: stats.offers,
+      interviewsSoon: (stats.interviewsSoon || []).length,
+      interviewsOverdue: (stats.interviewsOverdue || []).length,
+      error: null
+    };
+  }
+
+  function summarizeBienBanWith(storage, day, core) {
+    function blank(status, error) {
+      return { status: status, value: null, meetingsToday: null, total: null, error: error };
+    }
+    if (!day) return blank('error', 'Ngày hôm nay không hợp lệ.');
+    if (!core || typeof core.normalizeState !== 'function' || typeof core.meetingsOnDay !== 'function') {
+      return blank('error', 'Thiếu BienBanCore hợp lệ.');
+    }
+    var read = readStoredJson(storage, BIEN_BAN_KEY);
+    if (read.status === 'empty') return blank('empty', null);
+    if (read.status === 'error') return blank('error', read.error);
+    var state = null;
+    try { state = core.normalizeState(read.value); } catch (e) {
+      return blank('error', 'Không chuẩn hóa được dữ liệu Biên bản.' + errorSuffix(e));
+    }
+    if (!state || typeof state !== 'object' || !Array.isArray(state.meetings)) {
+      return blank('error', 'Dữ liệu Biên bản không hợp lệ.');
+    }
+    var count = core.meetingsOnDay(state, day).length;
+    return { status: 'ok', value: count, meetingsToday: count, total: state.meetings.length, error: null };
+  }
+
+  function summarizeOkrWith(storage, day, core) {
+    function blank(status, error) {
+      return { status: status, value: null, objectives: null, keyResults: null, doneKeyResults: null, error: error };
+    }
+    if (!day) return blank('error', 'Ngày hôm nay không hợp lệ.');
+    if (!core || typeof core.normalizeState !== 'function' || typeof core.quarterStats !== 'function' || typeof core.quarterOf !== 'function') {
+      return blank('error', 'Thiếu OkrCore hợp lệ.');
+    }
+    var read = readStoredJson(storage, OKR_KEY);
+    if (read.status === 'empty') return blank('empty', null);
+    if (read.status === 'error') return blank('error', read.error);
+    var state = null;
+    try { state = core.normalizeState(read.value); } catch (e) {
+      return blank('error', 'Không chuẩn hóa được dữ liệu Mục tiêu quý.' + errorSuffix(e));
+    }
+    if (!state || typeof state !== 'object' || !Array.isArray(state.objectives)) {
+      return blank('error', 'Dữ liệu Mục tiêu quý không hợp lệ.');
+    }
+    var stats = core.quarterStats(state, core.quarterOf(day));
+    return {
+      status: 'ok', value: stats.avgProgress, objectives: stats.objectives,
+      keyResults: stats.keyResults, doneKeyResults: stats.doneKeyResults, error: null
+    };
+  }
+
+  function summarizeVanPhongWith(storage, day, cores) {
+    function blank(status, error) {
+      return {
+        status: status, value: null, tasksToday: null, overdueTasks: null, inboxCount: null,
+        cardsDue: null, interviewsSoon: null, interviewsOverdue: null, meetingsToday: null,
+        okrProgress: null, okrObjectives: null, error: error
+      };
+    }
+    if (!day) return blank('error', 'Ngày hôm nay không hợp lệ.');
+    cores = cores || {};
+    var anyData = false;
+    var out = blank('ok', null);
+
+    var nhipRead = readStoredJson(storage, NHIP_HOC_KEY);
+    if (nhipRead.status === 'ok' && cores.nhipHoc && typeof cores.nhipHoc.normalizeState === 'function') {
+      try {
+        var nhipState = cores.nhipHoc.normalizeState(nhipRead.value);
+        if (nhipState && Array.isArray(nhipState.tasks)) {
+          anyData = true;
+          var openTasks = nhipState.tasks.filter(function (t) { return !t.parentId && !t.done; });
+          out.tasksToday = openTasks.filter(function (t) { return t.scheduledDay === day; }).length;
+          out.overdueTasks = openTasks.filter(function (t) { return t.scheduledDay && t.scheduledDay < day; }).length;
+          out.inboxCount = openTasks.filter(function (t) { return !t.scheduledDay; }).length;
+        }
+      } catch (e) { /* nguồn này lỗi thì bỏ qua, các nguồn khác vẫn hiển thị */ }
+    }
+
+    var cards = summarizeTheNhoWith(storage, day, cores.theNho);
+    if (cards.status === 'ok') {
+      anyData = true;
+      out.cardsDue = cards.value;
+    }
+
+    var jobs = summarizeUngTuyenWith(storage, day, cores.ungTuyen);
+    if (jobs.status === 'ok') {
+      anyData = true;
+      out.interviewsSoon = jobs.interviewsSoon;
+      out.interviewsOverdue = jobs.interviewsOverdue;
+    }
+
+    var meetings = summarizeBienBanWith(storage, day, cores.bienBan);
+    if (meetings.status === 'ok') {
+      anyData = true;
+      out.meetingsToday = meetings.meetingsToday;
+    }
+
+    var okr = summarizeOkrWith(storage, day, cores.okr);
+    if (okr.status === 'ok') {
+      anyData = true;
+      out.okrProgress = okr.value;
+      out.okrObjectives = okr.objectives;
+    }
+
+    if (!anyData) return blank('empty', null);
+    out.value = (out.tasksToday || 0) + (out.overdueTasks || 0);
+    return out;
+  }
+
   function summarizeNhipHoc(a, b, c) {
     var options = normalizeOptions(a, b, c);
     return summarizeNhipHocWith(resolveStorage(options), resolveDay(options), resolveNhipHocCore(options));
@@ -723,6 +904,32 @@
     return summarizeTienIchWith(resolveStorage(options), resolveDay(options), resolveTienIchCore(options));
   }
 
+  function summarizeUngTuyen(a, b, c) {
+    var options = normalizeOptions(a, b, c);
+    return summarizeUngTuyenWith(resolveStorage(options), resolveDay(options), resolveUngTuyenCore(options));
+  }
+
+  function summarizeBienBan(a, b, c) {
+    var options = normalizeOptions(a, b, c);
+    return summarizeBienBanWith(resolveStorage(options), resolveDay(options), resolveBienBanCore(options));
+  }
+
+  function summarizeOkr(a, b, c) {
+    var options = normalizeOptions(a, b, c);
+    return summarizeOkrWith(resolveStorage(options), resolveDay(options), resolveOkrCore(options));
+  }
+
+  function summarizeVanPhong(a, b, c) {
+    var options = normalizeOptions(a, b, c);
+    return summarizeVanPhongWith(resolveStorage(options), resolveDay(options), {
+      nhipHoc: resolveNhipHocCore(options),
+      theNho: resolveTheNhoCore(options),
+      ungTuyen: resolveUngTuyenCore(options),
+      bienBan: resolveBienBanCore(options),
+      okr: resolveOkrCore(options)
+    });
+  }
+
   /**
    * Tổng hợp trang chủ. Trả { day, today, nhipHoc, theNho, gpa, soThuChi,
    * thucDon } với trạng thái riêng cho từng công cụ; lỗi của một bên không
@@ -744,7 +951,17 @@
       thucDon: summarizeThucDonWith(storage, day, resolveThucDonCore(options)),
       ghiChu: summarizeGhiChuWith(storage, day, resolveGhiChuCore(options)),
       thoiQuen: summarizeThoiQuenWith(storage, day, resolveThoiQuenCore(options)),
-      tienIch: summarizeTienIchWith(storage, day, resolveTienIchCore(options))
+      tienIch: summarizeTienIchWith(storage, day, resolveTienIchCore(options)),
+      vanPhong: summarizeVanPhongWith(storage, day, {
+        nhipHoc: resolveNhipHocCore(options),
+        theNho: resolveTheNhoCore(options),
+        ungTuyen: resolveUngTuyenCore(options),
+        bienBan: resolveBienBanCore(options),
+        okr: resolveOkrCore(options)
+      }),
+      ungTuyen: summarizeUngTuyenWith(storage, day, resolveUngTuyenCore(options)),
+      bienBan: summarizeBienBanWith(storage, day, resolveBienBanCore(options)),
+      okr: summarizeOkrWith(storage, day, resolveOkrCore(options))
     };
   }
 
@@ -905,6 +1122,43 @@
           subtitle: habit.days && habit.days.length ? 'Lịch tuần ' + habit.days.join(', ') : 'Hằng ngày',
           body: habit.name,
           href: 'thoi-quen/index.html#habit-' + habit.id
+        });
+      });
+    }
+
+    var ungState = readNorm(UNG_TUYEN_KEY, resolveUngTuyenCore(options));
+    if (ungState) {
+      ungState.applications.forEach(function (app) {
+        add({
+          kind: 'job', id: app.id,
+          title: app.company + (app.role ? ' — ' + app.role : ''),
+          subtitle: app.stage + (app.interviewDay ? ' · phỏng vấn ' + app.interviewDay : ''),
+          body: app.company + ' ' + app.role + ' ' + app.contact + ' ' + app.note,
+          href: 'ung-tuyen/index.html#job-' + app.id
+        });
+      });
+    }
+
+    var bienState = readNorm(BIEN_BAN_KEY, resolveBienBanCore(options));
+    if (bienState) {
+      bienState.meetings.forEach(function (meeting) {
+        add({
+          kind: 'meeting', id: meeting.id, title: meeting.title,
+          subtitle: 'Ngày họp ' + meeting.day + ' · ' + (meeting.attendees || []).length + ' người tham dự',
+          body: meeting.title + ' ' + (meeting.attendees || []).join(' ') + ' ' + (meeting.decisions || []).join(' '),
+          href: 'bien-ban/index.html#meeting-' + meeting.id
+        });
+      });
+    }
+
+    var okrState = readNorm(OKR_KEY, resolveOkrCore(options));
+    if (okrState) {
+      okrState.objectives.forEach(function (objective) {
+        add({
+          kind: 'okr', id: objective.id, title: objective.title,
+          subtitle: 'Mục tiêu ' + objective.quarter + ' · ' + (objective.keyResults || []).length + ' kết quả then chốt',
+          body: objective.title + ' ' + (objective.keyResults || []).map(function (kr) { return kr.text; }).join(' '),
+          href: 'okr/index.html#okr-' + objective.id
         });
       });
     }
@@ -1247,6 +1501,9 @@
     { id: 'ghi-chu', key: GHI_CHU_KEY, label: 'Ghi chú', coreOption: 'ghiChu' },
     { id: 'thoi-quen', key: THOI_QUEN_KEY, label: 'Thói Quen', coreOption: 'thoiQuen' },
     { id: 'tien-ich', key: TIEN_ICH_KEY, label: 'Hộp Tiện Ích', coreOption: 'tienIch' },
+    { id: 'ung-tuyen', key: UNG_TUYEN_KEY, label: 'Ứng Tuyển', coreOption: 'ungTuyen' },
+    { id: 'bien-ban', key: BIEN_BAN_KEY, label: 'Biên Bản Họp', coreOption: 'bienBan' },
+    { id: 'okr', key: OKR_KEY, label: 'Mục Tiêu Quý', coreOption: 'okr' },
     { id: 'trang-chu', key: HOME_PREFS_KEY, label: 'Trang chủ & widget' },
     { id: 'khay-luu', key: TRAY_KEY, label: 'Khay lưu nhanh' },
     { id: 'luat-tu-dong', key: FLOWS_KEY, label: 'Luật tự động' },
@@ -1261,7 +1518,10 @@
     'thuc-don-tuan': ['recipes', 'plan', 'pantry', 'priceBook', 'menuTemplates', 'checkouts', 'expenseDrafts'],
     'ghi-chu': ['notes', 'savedFilters', 'cardSources'],
     'thoi-quen': ['habits', 'goals', 'nextWeekPlan'],
-    'tien-ich': ['countdowns']
+    'tien-ich': ['countdowns'],
+    'ung-tuyen': ['applications'],
+    'bien-ban': ['meetings'],
+    'okr': ['objectives']
   };
 
   function utf8ByteLength(str) {
@@ -1286,6 +1546,9 @@
     if (moduleId === 'ghi-chu') return resolveGhiChuCore(options);
     if (moduleId === 'thoi-quen') return resolveThoiQuenCore(options);
     if (moduleId === 'tien-ich') return resolveTienIchCore(options);
+    if (moduleId === 'ung-tuyen') return resolveUngTuyenCore(options);
+    if (moduleId === 'bien-ban') return resolveBienBanCore(options);
+    if (moduleId === 'okr') return resolveOkrCore(options);
     return null;
   }
 
@@ -1620,6 +1883,10 @@
     summarizeGhiChu: summarizeGhiChu,
     summarizeThoiQuen: summarizeThoiQuen,
     summarizeTienIch: summarizeTienIch,
+    summarizeVanPhong: summarizeVanPhong,
+    summarizeUngTuyen: summarizeUngTuyen,
+    summarizeBienBan: summarizeBienBan,
+    summarizeOkr: summarizeOkr,
     foldText: foldTextDash,
     searchAll: searchAll,
     cleanTrayItems: cleanTrayItems,

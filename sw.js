@@ -7,7 +7,7 @@
  * service worker mới sẽ chờ (waiting) để trang chủ hỏi người dùng cập
  * nhật chủ động thay vì tự thay giữa chừng.
  */
-var CACHE_VERSION = 'goc-nho-static-v3';
+var CACHE_VERSION = 'goc-nho-static-v4';
 
 var CORE_ASSETS = [
   './',
@@ -59,6 +59,21 @@ var CORE_ASSETS = [
   './tien-ich/assets/js/tools/media.js',
   './tien-ich/assets/js/tools/text.js',
   './tien-ich/assets/js/tools/timers.js',
+  './van-phong/index.html',
+  './van-phong/assets/css/styles.css',
+  './van-phong/assets/js/app.js',
+  './ung-tuyen/index.html',
+  './ung-tuyen/assets/css/styles.css',
+  './ung-tuyen/assets/js/core.js',
+  './ung-tuyen/assets/js/app.js',
+  './bien-ban/index.html',
+  './bien-ban/assets/css/styles.css',
+  './bien-ban/assets/js/core.js',
+  './bien-ban/assets/js/app.js',
+  './okr/index.html',
+  './okr/assets/css/styles.css',
+  './okr/assets/js/core.js',
+  './okr/assets/js/app.js',
   './fonts/be-vietnam-pro-400-normal-latin.woff2',
   './fonts/be-vietnam-pro-400-normal-vietnamese.woff2',
   './fonts/be-vietnam-pro-500-normal-latin.woff2',

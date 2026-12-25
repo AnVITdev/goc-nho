@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Mục Tiêu Quý — OKR cá nhân theo quý</title>
+  <meta name="description" content="Đặt mục tiêu theo quý với kết quả then chốt đo được và theo dõi tiến độ thực tế.">
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="../suite.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23FFFFFF' stroke='%2314304D' stroke-width='2'/%3E%3Cpath d='M16 17V10' stroke='%23D3542E' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 3h8' stroke='%2314304D' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"><meta name="theme-color" content="#142f49"></head>
+<body>
+<nav class="suite" aria-label="Các ứng dụng">
+  <a href="../index.html">⌂ Góc nhỏ</a><a href="../nhip-hoc/index.html">Nhịp Học</a><a href="../the-nho/index.html">Thẻ Nhớ</a><a href="../gpa-la-ban/index.html">GPA La Bàn</a><a href="../so-thu-chi/index.html">Sổ Thu Chi</a><a href="../thuc-don-tuan/index.html">Thực Đơn Tuần</a><a href="../ghi-chu/index.html">Ghi chú</a><a href="../thoi-quen/index.html">Thói Quen</a><a href="../van-phong/index.html">Văn phòng</a><a href="../ung-tuyen/index.html">Ứng tuyển</a><a href="../bien-ban/index.html">Biên bản</a><a href="index.html" aria-current="page">Mục tiêu quý</a><a href="../tien-ich/index.html">Hộp Tiện Ích</a>
+</nav>
+<a class="skip-link" href="#main">Bỏ qua phần đầu trang</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <div class="brand__text">
+      <h1 class="brand__name">Mục tiêu quý</h1>
+      <p class="brand__tagline">Mục tiêu tham vọng, kết quả then chốt đo được — tiến độ cập nhật theo quý.</p>
+    </div>
+    <p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="card sheet" aria-labelledby="okr-quarter-title">
+    <div class="section-head-row">
+      <h2 class="section-title" id="okr-quarter-title">Quý đang xem</h2>
+      <div class="field field--quarter">
+        <label for="okr-quarter">Quý</label>
+        <select id="okr-quarter"></select>
+      </div>
+    </div>
+    <p class="quarter-summary" id="quarter-summary" aria-live="polite"></p>
+  </section>
+
+  <section class="card sheet" aria-labelledby="okr-form-title">
+    <h2 class="section-title" id="okr-form-title">Thêm mục tiêu</h2>
+    <form id="okr-form" novalidate>
+      <div class="form-grid">
+        <div class="field field--wide">
+          <label for="okr-title">Tên mục tiêu *</label>
+          <input type="text" id="okr-title" maxlength="120" placeholder="VD: Tăng doanh thu và chất lượng chăm sóc khách hàng" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="okr-year">Năm</label>
+          <select id="okr-year"></select>
+        </div>
+        <div class="field">
+          <label for="okr-qnum">Quý</label>
+          <select id="okr-qnum">
+            <option value="1">Quý 1</option>
+            <option value="2">Quý 2</option>
+            <option value="3">Quý 3</option>
+            <option value="4">Quý 4</option>
+          </select>
+        </div>
+        <div class="field field--wide">
+          <label for="okr-krs">Kết quả then chốt (mỗi dòng: Tên KR | bắt đầu | đích | hiện tại | đơn vị)</label>
+          <textarea id="okr-krs" rows="4" placeholder="Doanh thu tháng | 80 | 120 | 95 | triệu&#10;Khách hàng mới | 0 | 30 | 12 | khách"></textarea>
+        </div>
+      </div>
+      <p class="form-error" id="okr-error" role="alert"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary" id="btn-save-okr">Thêm mục tiêu</button>
+        <button type="button" class="btn btn--ghost" id="btn-cancel-edit-okr" hidden>Hủy sửa</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card sheet" aria-labelledby="okr-list-title">
+    <h2 class="section-title" id="okr-list-title">Mục tiêu của quý</h2>
+    <ul class="okr-list" id="okr-list"></ul>
+    <p class="empty-note" id="okr-empty" hidden>Quý này chưa có mục tiêu nào. Thêm mục tiêu đầu tiên ở biểu mẫu phía trên.</p>
+  </section>
+
+  <footer class="wrap footer">
+    <p>Mục tiêu quý · Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi đi đâu cả.</p>
+  </footer>
+</main>
+<p class="sr-only" id="sr-status" aria-live="polite"></p>
+<script src="../shared-trash.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../register-sw.js"></script>
+</body>
+</html>

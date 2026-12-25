@@ -561,7 +561,7 @@ test('core giả lập cho GPA / Sổ Thu Chi / Thực Đơn được dùng vớ
 test('registry TOOLS đủ 5 app, đúng URL cũ và có liên kết tạo nhanh', () => {
   assert.deepEqual(
     dashboard.TOOLS.map((t) => t.id),
-    ['nhip-hoc', 'the-nho', 'gpa-la-ban', 'so-thu-chi', 'thuc-don-tuan', 'ghi-chu', 'thoi-quen', 'tien-ich']
+    ['nhip-hoc', 'the-nho', 'gpa-la-ban', 'so-thu-chi', 'thuc-don-tuan', 'ghi-chu', 'thoi-quen', 'van-phong', 'ung-tuyen', 'bien-ban', 'okr', 'tien-ich']
   );
   for (const tool of dashboard.TOOLS) {
     assert.equal(tool.href, tool.id + '/index.html');
@@ -575,7 +575,7 @@ test('normalizeHomePrefs: mặc định an toàn và lọc dữ liệu hỏng', 
   assert.deepEqual(dashboard.normalizeHomePrefs(null), {
     version: 1, theme: 'system', layout: 'wide', privacy: false, showMoney: false,
     hiddenWidgets: [],
-    widgetOrder: ['nhip-hoc', 'the-nho', 'gpa-la-ban', 'so-thu-chi', 'thuc-don-tuan', 'ghi-chu', 'thoi-quen', 'tien-ich'],
+    widgetOrder: ['nhip-hoc', 'the-nho', 'gpa-la-ban', 'so-thu-chi', 'thuc-don-tuan', 'ghi-chu', 'thoi-quen', 'van-phong', 'ung-tuyen', 'bien-ban', 'okr', 'tien-ich'],
     pinned: [], recent: []
   });
 
@@ -600,7 +600,7 @@ test('normalizeHomePrefs: mặc định an toàn và lọc dữ liệu hỏng', 
   assert.equal(p.privacy, false);
   assert.equal(p.showMoney, true);
   assert.deepEqual(p.hiddenWidgets, ['so-thu-chi']);
-  assert.deepEqual(p.widgetOrder, ['the-nho', 'nhip-hoc', 'gpa-la-ban', 'so-thu-chi', 'thuc-don-tuan', 'ghi-chu', 'thoi-quen', 'tien-ich']);
+  assert.deepEqual(p.widgetOrder, ['the-nho', 'nhip-hoc', 'gpa-la-ban', 'so-thu-chi', 'thuc-don-tuan', 'ghi-chu', 'thoi-quen', 'van-phong', 'ung-tuyen', 'bien-ban', 'okr', 'tien-ich']);
   assert.deepEqual(p.pinned, ['gpa-la-ban']);
   assert.deepEqual(p.recent, [{ id: 'the-nho', at: 123 }, { id: 'nhip-hoc', at: 0 }]);
 });
