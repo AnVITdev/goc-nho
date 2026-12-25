@@ -58,6 +58,12 @@
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
+  function fmtTime(ts) {
+    var d = new Date(ts || Date.now());
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + ' ' +
+      pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+
   function today() { return core.todayString(); }
 
   function shiftMonth(dayStr, delta) {
@@ -572,6 +578,14 @@
       workMin: state.eye && state.eye.workMin ? state.eye.workMin : 20,
       restSec: state.eye && state.eye.restSec ? state.eye.restSec : 20
     };
+    if (sess.running && sess.endAt && typeof core.advanceEyeSession !== 'function') {
+      eye.phase = sess.phase === 'rest' ? 'rest' : 'work';
+      eye.totalMs = sess.totalMs || eyeTotalFor(eye.phase, cfg);
+      eye.remainingMs = Math.min(Math.max(0, sess.remainingMs || 0), eye.totalMs);
+      eye.running = false;
+      eye.endAt = 0;
+      return;
+    }
     if (sess.running && sess.endAt) {
       var adv = core.advanceEyeSession(sess, Date.now(), cfg);
       if (!adv.session) return;
