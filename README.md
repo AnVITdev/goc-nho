@@ -1,0 +1,78 @@
+# Góc nhỏ
+
+Một góc nhỏ yên tĩnh cho ngày bận rộn — 12 ứng dụng học tập, tiền bạc và công việc gom trong một trang web tĩnh, lưu dữ liệu ngay trên thiết bị và dùng được ngoại tuyến sau lần tải đầu.
+
+- Bản chạy: <https://goc-nho-ochre.vercel.app/>
+- Không tài khoản, không máy chủ, không quảng cáo — mọi dữ liệu nằm trong `localStorage` của trình duyệt.
+
+## 12 ứng dụng
+
+| Nhóm | Ứng dụng | Việc chính |
+| --- | --- | --- |
+| Học tập | Nhịp Học | Kế hoạch học, phiên tập trung, kỹ thuật Feynman |
+| Học tập | Thẻ Nhớ | Thẻ ghi nhớ theo lịch ôn, tạo phiên học từ thẻ đến hạn |
+| Học tập | GPA La Bàn | Bảng điểm, mục tiêu GPA, học bổng và kịch bản cải thiện |
+| Học tập | Ghi chú | Ghi chú nhiều thẻ, xuất thẻ sai sang Thẻ Nhớ |
+| Tiền & đời sống | Sổ Thu Chi | Ghi giao dịch, ngân sách, quỹ và báo cáo tháng |
+| Tiền & đời sống | Thực Đơn Tuần | Thực đơn theo tuần, đi chợ và ước tính chi phí |
+| Tiền & đời sống | Thói Quen | Theo dõi thói quen theo ngày, chuỗi ngày và bài tập mắt |
+| Công việc | Văn Phòng Hôm Nay | Bảng điều phối việc, lịch họp, phỏng vấn và mục tiêu trong ngày |
+| Công việc | Ứng Tuyển | Theo dõi hồ sơ ứng tuyển theo giai đoạn và lịch phỏng vấn |
+| Công việc | Biên Bản Họp | Ghi biên bản, chốt quyết định và chuyển đầu việc sang Nhịp Học |
+| Công việc | Mục Tiêu Quý | Đặt OKR theo quý và cập nhật tiến độ từng kết quả then chốt |
+| Tiện ích | Hộp Tiện Ích | Máy tính, đổi đơn vị, văn bản, đồng hồ và hẹn giờ |
+
+## Trang chủ làm được gì
+
+- **Hôm nay** — widget tóm tắt từng ứng dụng, kéo thả sắp xếp, ghim lên đầu Kho.
+- **Kho ứng dụng** — tìm theo tên hoặc việc cần làm, ứng dụng mở gần đây.
+- **Tìm kiếm liên ứng dụng** — một ô tìm xuyên việc, thẻ, môn học, giao dịch, món ăn, ghi chú, thói quen, hồ sơ ứng tuyển, biên bản họp và mục tiêu quý.
+- **Khay lưu nhanh** — gom ý tưởng trước, chuyển thành ghi chú hoặc nhiệm vụ sau.
+- **Quy trình học và luật tự động** — tạo việc ôn thẻ theo ngưỡng, không tạo trùng.
+- **Báo cáo tuần** — nhìn lại bảy ngày qua và in nếu cần.
+- **Sao lưu & phục hồi** — xuất/nhập JSON theo từng module, thùng rác dùng chung, chẩn đoán dữ liệu.
+- **Cài đặt giao diện** — sáng/tối, rộng/gọn, chế độ riêng tư, ẩn/hiện widget.
+
+## Chạy cục bộ
+
+Đây là trang tĩnh thuần HTML/CSS/JS, không cần bước build:
+
+```powershell
+# Từ thư mục gốc kho
+python -m http.server 4173
+# hoặc
+npx serve -l 4173 .
+```
+
+Mở <http://localhost:4173/>. Nên dùng một server tĩnh (không mở trực tiếp `file://`) để service worker và đường dẫn tương đối hoạt động đúng.
+
+## Cấu trúc thư mục
+
+```
+index.html, suite.css, suite.js     Trang chủ và lớp giao diện dùng chung
+home.js, dashboard.js               Logic trang chủ, tìm kiếm, sao lưu, báo cáo
+quick-create.js, shared-trash.js    Tiện ích dùng chung giữa các ứng dụng
+register-sw.js, sw.js               Đăng ký và service worker (cache tệp tĩnh)
+manifest.webmanifest, icons/        Cài như ứng dụng (PWA)
+fonts/, fonts.css                   Be Vietnam Pro & Lora tự lưu trữ
+<nhip-hoc>/ … <tien-ich>/           Mỗi ứng dụng: index.html, assets/css, assets/js
+```
+
+Mỗi ứng dụng tự chứa `core.js` (chuẩn hóa và tính toán thuần, không đụng DOM), `app.js` (giao diện) và `styles.css` riêng.
+
+## Quyền riêng tư & ngoại tuyến
+
+- Dữ liệu chỉ nằm trong `localStorage` của trình duyệt đang dùng; không có yêu cầu mạng nào gửi dữ liệu đi.
+- Service worker chỉ cache tệp tĩnh cùng nguồn (HTML, CSS, JS, font, biểu tượng), không bao giờ cache dữ liệu người dùng.
+- Khi phát hành phiên bản mới, service worker chờ người dùng bấm **Cập nhật ngay** trong mục Sao lưu & phục hồi.
+- Xuất tệp JSON định kỳ nếu bạn muốn giữ bản sao hoặc chuyển sang thiết bị khác.
+
+## Thêm ứng dụng mới
+
+1. Tạo thư mục `<ten-app>/` gồm `index.html`, `assets/css/styles.css`, `assets/js/core.js`, `assets/js/app.js`.
+2. Thêm ứng dụng vào `TOOLS` trong `dashboard.js`, vào điều hướng trang chủ và bảng chuyển ứng dụng (`suite.js`/`.suite__panel`).
+3. Thêm tệp tĩnh vào `CORE_ASSETS` trong `sw.js` và tăng `CACHE_VERSION`.
+
+## Giấy phép
+
+Mã nguồn dành cho mục đích học tập và sử dụng cá nhân.

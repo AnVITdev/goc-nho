@@ -7,7 +7,7 @@
  * service worker mới sẽ chờ (waiting) để trang chủ hỏi người dùng cập
  * nhật chủ động thay vì tự thay giữa chừng.
  */
-var CACHE_VERSION = 'goc-nho-static-v4';
+var CACHE_VERSION = 'goc-nho-static-v5';
 
 var CORE_ASSETS = [
   './',
@@ -15,6 +15,8 @@ var CORE_ASSETS = [
   './manifest.webmanifest',
   './fonts.css',
   './suite.css',
+  './suite.js',
+  './og-image.png',
   './dashboard.js',
   './home.js',
   './quick-create.js',
@@ -144,7 +146,14 @@ self.addEventListener('fetch', function (event) {
         caches.open(CACHE_VERSION).then(function (cache) { cache.put(request, copy); });
         return response;
       }).catch(function () {
-        return caches.match('./index.html', { ignoreSearch: true });
+        /* Ngoại tuyến: ưu tiên đúng trang đang mở (kể cả đường dẫn dạng /ten-app/), rồi mới về trang chủ. */
+        return caches.match(request, { ignoreSearch: true }).then(function (cached) {
+          if (cached) return cached;
+          if (url.pathname.charAt(url.pathname.length - 1) === '/') {
+            return caches.match(url.pathname + 'index.html');
+          }
+          return caches.match('./index.html', { ignoreSearch: true });
+        });
       })
     );
     return;

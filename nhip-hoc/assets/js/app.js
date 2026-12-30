@@ -2101,6 +2101,10 @@
   function init() {
     cacheUI();
     state = loadInitialState();
+    /* Lưu dữ liệu mẫu ngay lần mở đầu để trang chủ và Văn Phòng Hôm Nay đọc được cùng một nguồn. */
+    if (state.isSample) {
+      try { if (window.localStorage.getItem(STORAGE_KEY) === null) saveState(); } catch (e) { /* bỏ qua khi trình duyệt chặn lưu trữ */ }
+    }
     if (!Array.isArray(state.projects)) state.projects = [];
     plannerView.selectedDay = todayNow();
     plannerView.monthDay = plannerView.selectedDay;

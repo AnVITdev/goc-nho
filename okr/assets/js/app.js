@@ -99,9 +99,28 @@
     }
   }
 
+  function hasStoredState() {
+    try { return window.localStorage.getItem(STORAGE_KEY) !== null; } catch (e) { return false; }
+  }
+
   function markEdited() {
     state.isSample = false;
     saveState();
+    renderSampleBanner();
+  }
+
+  function renderSampleBanner() {
+    if (ui.sampleBanner) ui.sampleBanner.hidden = !state.isSample;
+  }
+
+  function resetToEmpty(message) {
+    var empty = core.normalizeState({});
+    state = { objectives: empty.objectives || [], isSample: false };
+    stopEdit();
+    saveState();
+    renderSampleBanner();
+    renderAll();
+    announce(message || 'Đã xóa dữ liệu mẫu.');
   }
 
   function findObjective(id) {
@@ -356,6 +375,8 @@
   function cacheUI() {
     ui = {
       storageWarning: byId('storage-warning'),
+      sampleBanner: byId('sample-banner'),
+      btnClearSample: byId('btn-clear-sample'),
       quarter: byId('okr-quarter'),
       summary: byId('quarter-summary'),
       form: byId('okr-form'),
@@ -381,6 +402,11 @@
       renderList();
     });
     window.addEventListener('hashchange', focusFromHash);
+    if (ui.btnClearSample) {
+      ui.btnClearSample.addEventListener('click', function () {
+        resetToEmpty('Đã xóa dữ liệu mẫu. Bạn có thể đặt mục tiêu quý của riêng mình.');
+      });
+    }
   }
 
   function focusFromHash() {
@@ -408,9 +434,11 @@
   function init() {
     cacheUI();
     state = loadInitialState();
+    if (state.isSample && !hasStoredState()) saveState();
     fillYearOptions();
     setFormQuarter(core.quarterOf(core.todayString()));
     wireEvents();
+    renderSampleBanner();
     renderAll();
     focusFromHash();
   }

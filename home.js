@@ -44,6 +44,41 @@
     return e;
   }
 
+  /* Biểu tượng SVG nét mảnh, vẽ trực tiếp để không phụ thuộc mạng hay font glyph. */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var STAR_PATH = 'M12 3.6l2.5 5.1 5.6.8-4.1 3.9 1 5.6-5-2.7-5 2.7 1-5.6L3.9 9.5l5.6-.8z';
+  var ICONS = {
+    grip: [['circle', { cx: 9, cy: 6, r: 1.4, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 15, cy: 6, r: 1.4, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 9, cy: 12, r: 1.4, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 15, cy: 12, r: 1.4, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 9, cy: 18, r: 1.4, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 15, cy: 18, r: 1.4, fill: 'currentColor', stroke: 'none' }]],
+    star: [['path', { d: STAR_PATH }]],
+    starFill: [['path', { d: STAR_PATH, fill: 'currentColor' }]],
+    up: [['path', { d: 'M12 19V5M6 11l6-6 6 6' }]],
+    down: [['path', { d: 'M12 5v14M6 13l6 6 6-6' }]],
+    eyeOff: [['path', { d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22' }]],
+    bolt: [['path', { d: 'M13 2 4 14h7l-1 8 9-12h-7z', fill: 'currentColor', stroke: 'none' }]],
+    close: [['path', { d: 'M6 6l12 12M18 6 6 18' }]]
+  };
+
+  function svgIcon(name, size, cls) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(size || 18));
+    svg.setAttribute('height', String(size || 18));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (cls) svg.setAttribute('class', cls);
+    (ICONS[name] || []).forEach(function (def) {
+      var node = document.createElementNS(SVG_NS, def[0]);
+      Object.keys(def[1]).forEach(function (k) { node.setAttribute(k, String(def[1][k])); });
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
   function getStorage() {
     try { return window.localStorage || null; } catch (e) { return null; }
   }
@@ -285,43 +320,25 @@
       card.style.setProperty('--accent', tool.accent || '');
 
       var head = el('div', 'widget__head');
-      var handle = el('button', 'icon-btn widget__handle', '⋮⋮');
+      var handle = el('button', 'icon-btn widget__handle');
       handle.type = 'button';
       handle.draggable = true;
       handle.title = 'Kéo để sắp xếp';
       handle.setAttribute('aria-label', 'Kéo để đổi vị trí widget ' + tool.name);
+      handle.appendChild(svgIcon('grip', 16));
       var title = el('a', 'widget__title', tool.name);
       title.href = tool.href;
       title.dataset.tool = id;
-      var pinBtn = el('button', 'icon-btn', pinned ? '★' : '☆');
+      var pinBtn = el('button', 'icon-btn widget__pin');
       pinBtn.type = 'button';
       pinBtn.dataset.action = 'pin';
-      pinBtn.title = pinned ? 'Bỏ ghim' : 'Ghim';
+      pinBtn.title = pinned ? 'Bỏ ghim' : 'Ghim lên đầu kho';
       pinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
       pinBtn.setAttribute('aria-label', (pinned ? 'Bỏ ghim ' : 'Ghim ') + tool.name);
-      var upBtn = el('button', 'icon-btn', '↑');
-      upBtn.type = 'button';
-      upBtn.dataset.action = 'up';
-      upBtn.title = 'Đưa widget lên trước';
-      upBtn.setAttribute('aria-label', 'Đưa widget ' + tool.name + ' lên trước');
-      upBtn.disabled = visIndex <= 0;
-      var downBtn = el('button', 'icon-btn', '↓');
-      downBtn.type = 'button';
-      downBtn.dataset.action = 'down';
-      downBtn.title = 'Đưa widget xuống sau';
-      downBtn.setAttribute('aria-label', 'Đưa widget ' + tool.name + ' xuống sau');
-      downBtn.disabled = visIndex >= vis.length - 1;
-      var hideBtn = el('button', 'icon-btn', 'Ẩn');
-      hideBtn.type = 'button';
-      hideBtn.dataset.action = 'hide';
-      hideBtn.title = 'Ẩn widget hôm nay';
-      hideBtn.setAttribute('aria-label', 'Ẩn widget ' + tool.name);
+      pinBtn.appendChild(svgIcon(pinned ? 'starFill' : 'star', 16));
       head.appendChild(handle);
       head.appendChild(title);
       head.appendChild(pinBtn);
-      head.appendChild(upBtn);
-      head.appendChild(downBtn);
-      head.appendChild(hideBtn);
       card.appendChild(head);
 
       handle.addEventListener('dragstart', function (e) {
@@ -356,6 +373,35 @@
       card.appendChild(el('p', 'widget__metric is-personal', texts.metric));
       card.appendChild(el('p', 'widget__sub is-personal', texts.sub));
 
+      var footer = el('div', 'widget__footer');
+      var tools = el('div', 'widget__tools');
+      tools.setAttribute('role', 'group');
+      tools.setAttribute('aria-label', 'Sắp xếp và ẩn widget ' + tool.name);
+      var upBtn = el('button', 'icon-btn icon-btn--sm');
+      upBtn.type = 'button';
+      upBtn.dataset.action = 'up';
+      upBtn.title = 'Đưa widget lên trước';
+      upBtn.setAttribute('aria-label', 'Đưa widget ' + tool.name + ' lên trước');
+      upBtn.disabled = visIndex <= 0;
+      upBtn.appendChild(svgIcon('up', 16));
+      var downBtn = el('button', 'icon-btn icon-btn--sm');
+      downBtn.type = 'button';
+      downBtn.dataset.action = 'down';
+      downBtn.title = 'Đưa widget xuống sau';
+      downBtn.setAttribute('aria-label', 'Đưa widget ' + tool.name + ' xuống sau');
+      downBtn.disabled = visIndex >= vis.length - 1;
+      downBtn.appendChild(svgIcon('down', 16));
+      var hideBtn = el('button', 'icon-btn icon-btn--sm');
+      hideBtn.type = 'button';
+      hideBtn.dataset.action = 'hide';
+      hideBtn.title = 'Ẩn widget khỏi Hôm nay';
+      hideBtn.setAttribute('aria-label', 'Ẩn widget ' + tool.name);
+      hideBtn.appendChild(svgIcon('eyeOff', 16));
+      tools.appendChild(upBtn);
+      tools.appendChild(downBtn);
+      tools.appendChild(hideBtn);
+      footer.appendChild(tools);
+
       var actions = el('div', 'widget__actions');
       if (tool.id === 'so-thu-chi' && r && r.status === 'ok' && !prefs.privacy) {
         var moneyBtn = el('button', 'hub-btn', prefs.showMoney ? 'Ẩn số tiền' : 'Hiện số tiền');
@@ -366,12 +412,15 @@
       var open = el('a', 'hub-btn hub-btn--primary', 'Mở ứng dụng');
       open.href = tool.href;
       open.dataset.tool = id;
-      var quick = el('a', 'hub-btn', '⚡ ' + tool.quickLabel);
+      var quick = el('a', 'hub-btn');
       quick.href = tool.quickHref;
       quick.dataset.tool = id;
+      quick.appendChild(svgIcon('bolt', 15));
+      quick.appendChild(document.createTextNode(tool.quickLabel));
       actions.appendChild(open);
       actions.appendChild(quick);
-      card.appendChild(actions);
+      footer.appendChild(actions);
+      card.appendChild(footer);
 
       grid.appendChild(card);
     });
@@ -420,7 +469,7 @@
     var lib = ui.library;
     lib.textContent = '';
     var q = fold(ui.appSearch ? ui.appSearch.value : '');
-    var groups = ['Đã ghim', 'Học tập', 'Tài chính', 'Đời sống', 'Tiện ích'];
+    var groups = ['Đã ghim', 'Học tập', 'Tài chính', 'Đời sống', 'Công việc', 'Tiện ích'];
     var matched = 0;
 
     groups.forEach(function (group) {
@@ -442,15 +491,21 @@
         name.dataset.tool = tool.id;
         row.appendChild(name);
         row.appendChild(el('p', 'app-row__desc', tool.description + ' · ' + tool.group));
-        var pinBtn = el('button', 'hub-btn', pinned ? 'Đã ghim ★' : 'Ghim ☆');
+        var pinBtn = el('button', 'hub-btn');
         pinBtn.type = 'button';
         pinBtn.dataset.action = 'pin';
         pinBtn.dataset.tool = tool.id;
         pinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+        pinBtn.setAttribute('aria-label', (pinned ? 'Bỏ ghim ' : 'Ghim ') + tool.name);
+        if (pinned) pinBtn.classList.add('is-pinned');
+        pinBtn.appendChild(svgIcon(pinned ? 'starFill' : 'star', 15));
+        pinBtn.appendChild(document.createTextNode(pinned ? ' Đã ghim' : ' Ghim'));
         row.appendChild(pinBtn);
-        var quick = el('a', 'hub-btn', '⚡ ' + tool.quickLabel);
+        var quick = el('a', 'hub-btn');
         quick.href = tool.quickHref;
         quick.dataset.tool = tool.id;
+        quick.appendChild(svgIcon('bolt', 15));
+        quick.appendChild(document.createTextNode(tool.quickLabel));
         row.appendChild(quick);
         var open = el('a', 'hub-btn hub-btn--primary', 'Mở');
         open.href = tool.href;
@@ -486,8 +541,9 @@
       var a = el('a', 'hub-btn', tool.name);
       a.href = tool.href;
       a.dataset.tool = tool.id;
-      var remove = el('button', 'icon-btn', '×');
+      var remove = el('button', 'icon-btn');
       remove.type = 'button';
+      remove.appendChild(svgIcon('close', 16));
       remove.dataset.removeRecent = tool.id;
       remove.title = 'Xóa khỏi lịch sử';
       remove.setAttribute('aria-label', 'Xóa ' + tool.name + ' khỏi lịch sử vừa mở');
@@ -604,6 +660,27 @@
     }
   }
 
+  /* Hộp thoại xác nhận dùng chung thay cho window.confirm. */
+  var confirmDialog = $('confirm-dialog');
+  function askConfirm(opts, onConfirm) {
+    if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
+      onConfirm();
+      return;
+    }
+    $('confirm-title').textContent = opts.title || 'Xác nhận';
+    $('confirm-desc').textContent = opts.message || '';
+    $('confirm-ok').textContent = opts.confirmLabel || 'Đồng ý';
+    $('confirm-cancel').textContent = opts.cancelLabel || 'Hủy';
+    confirmDialog.returnValue = '';
+    function onClose() {
+      confirmDialog.removeEventListener('close', onClose);
+      if (confirmDialog.returnValue === 'ok') onConfirm();
+    }
+    confirmDialog.addEventListener('close', onClose);
+    confirmDialog.showModal();
+    if ($('confirm-cancel')) $('confirm-cancel').focus();
+  }
+
   /* ---------- Gắn sự kiện ---------- */
 
   function closestAction(e) {
@@ -694,15 +771,21 @@
   var resetBtn = $('btn-reset-prefs');
   if (resetBtn) {
     resetBtn.addEventListener('click', function () {
-      if (window.confirm && !window.confirm('Đặt lại toàn bộ tùy chọn trang chủ về mặc định?')) return;
-      prefs = dash.defaultHomePrefs();
-      savePrefs();
-      applyPrefsToDocument();
-      syncSettingButtons();
-      renderWidgets();
-      renderLibrary();
-      renderRecent();
-      renderVisibility();
+      askConfirm({
+        title: 'Đặt lại tùy chọn trang chủ?',
+        message: 'Chủ đề, bố cục, widget đã ẩn hoặc ghim và lịch sử vừa mở sẽ trở về mặc định. Dữ liệu trong 12 ứng dụng không bị ảnh hưởng.',
+        confirmLabel: 'Đặt lại tùy chọn',
+        cancelLabel: 'Giữ nguyên'
+      }, function () {
+        prefs = dash.defaultHomePrefs();
+        savePrefs();
+        applyPrefsToDocument();
+        syncSettingButtons();
+        renderWidgets();
+        renderLibrary();
+        renderRecent();
+        renderVisibility();
+      });
     });
   }
 
@@ -815,7 +898,8 @@
   /* Tìm kiếm liên ứng dụng */
   var GLOBAL_KIND_LABEL = {
     task: 'Việc', card: 'Thẻ', course: 'Môn', transaction: 'Giao dịch',
-    recipe: 'Món', note: 'Ghi chú', habit: 'Thói quen'
+    recipe: 'Món', note: 'Ghi chú', habit: 'Thói quen',
+    job: 'Ứng tuyển', meeting: 'Biên bản', okr: 'Mục tiêu quý'
   };
 
   function renderGlobalSearch() {
@@ -893,8 +977,9 @@
         li.appendChild(toTask);
       }
 
-      var del = el('button', 'icon-btn', '×');
+      var del = el('button', 'icon-btn');
       del.type = 'button';
+      del.appendChild(svgIcon('close', 16));
       del.setAttribute('aria-label', 'Xóa mục khay lưu nhanh');
       del.addEventListener('click', function () {
         trayItems = trayItems.filter(function (x) { return x.id !== item.id; });
@@ -1033,8 +1118,9 @@
       li.appendChild(check);
       li.appendChild(el('span', 'empty-note',
         ' ' + rule.name + ': thẻ đến hạn ≥ ' + rule.minDueCards + ' → tạo việc “' + rule.titleTemplate + '” (' + rule.estimate + ' phiên) '));
-      var del = el('button', 'icon-btn', '×');
+      var del = el('button', 'icon-btn');
       del.type = 'button';
+      del.appendChild(svgIcon('close', 16));
       del.setAttribute('aria-label', 'Xóa luật: ' + rule.name);
       del.addEventListener('click', function () {
         flows.rules = flows.rules.filter(function (r) { return r.id !== rule.id; });
@@ -1306,8 +1392,16 @@
   var pendingBackupPreview = null;
 
   function fmtBytes(n) {
-    if (n < 1024) return n + ' B';
-    return (n / 1024).toFixed(1).replace('.', ',') + ' KB';
+    var value = Number(n);
+    if (!isFinite(value) || value < 0) value = 0;
+    var units = ['B', 'KB', 'MB', 'GB'];
+    var unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit += 1;
+    }
+    var digits = unit === 0 ? 0 : (value >= 100 ? 0 : (value >= 10 ? 1 : 2));
+    return value.toFixed(digits).replace('.', ',') + ' ' + units[unit];
   }
 
   function renderBackupModules() {
@@ -1664,7 +1758,13 @@
       li.appendChild(restoreBtn);
       var delBtn = el('button', 'hub-btn', 'Xóa hẳn');
       delBtn.type = 'button';
-      delBtn.addEventListener('click', function () { removeTrashEntry(item.id); });
+      delBtn.addEventListener('click', function () {
+        askConfirm({
+          title: 'Xóa vĩnh viễn bản ghi?',
+          message: 'Bản ghi “' + item.title + '” sẽ bị xóa khỏi thùng rác và không thể khôi phục.',
+          confirmLabel: 'Xóa vĩnh viễn'
+        }, function () { removeTrashEntry(item.id); });
+      });
       li.appendChild(delBtn);
       list.appendChild(li);
     });

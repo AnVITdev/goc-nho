@@ -94,9 +94,37 @@
     }
   }
 
+  function hasStoredState() {
+    try { return window.localStorage.getItem(STORAGE_KEY) !== null; } catch (e) { return false; }
+  }
+
   function markEdited() {
     state.isSample = false;
     saveState();
+    renderSampleBanner();
+  }
+
+  function renderSampleBanner() {
+    if (ui.sampleBanner) ui.sampleBanner.hidden = !state.isSample;
+  }
+
+  function resetToEmpty(message) {
+    var empty = core.normalizeState({});
+    state = { applications: empty.applications || [], isSample: false };
+    editingId = null;
+    saveState();
+    if (ui.form) {
+      ui.form.reset();
+      fillForm(null);
+      clearFormErrors();
+      ui.formTitle.textContent = 'Thêm hồ sơ ứng tuyển';
+      ui.saveBtn.textContent = 'Thêm hồ sơ';
+      ui.cancelBtn.hidden = true;
+    }
+    renderSampleBanner();
+    renderStats();
+    renderList();
+    announce(message || 'Đã xóa dữ liệu mẫu.');
   }
 
   function findApp(id) {
@@ -339,6 +367,8 @@
   function cacheUI() {
     ui = {
       storageWarning: byId('storage-warning'),
+      sampleBanner: byId('sample-banner'),
+      btnClearSample: byId('btn-clear-sample'),
       statTotal: byId('stat-total'),
       statInterviewing: byId('stat-interviewing'),
       statOffers: byId('stat-offers'),
@@ -371,6 +401,11 @@
     ui.search.addEventListener('input', renderList);
     ui.stageFilter.addEventListener('change', renderList);
     window.addEventListener('hashchange', focusFromHash);
+    if (ui.btnClearSample) {
+      ui.btnClearSample.addEventListener('click', function () {
+        resetToEmpty('Đã xóa dữ liệu mẫu. Bạn có thể bắt đầu danh sách ứng tuyển của riêng mình.');
+      });
+    }
   }
 
   function focusFromHash() {
@@ -389,11 +424,13 @@
   function init() {
     cacheUI();
     state = loadInitialState();
+    if (state.isSample && !hasStoredState()) saveState();
     fillStageOptions(ui.stage, false);
     ui.stage.value = 'Đã lưu';
     fillStageOptions(ui.stageFilter, true);
     fillForm(null);
     wireEvents();
+    renderSampleBanner();
     renderStats();
     renderList();
     focusFromHash();

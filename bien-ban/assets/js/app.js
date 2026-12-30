@@ -111,9 +111,28 @@
     }
   }
 
+  function hasStoredState() {
+    try { return window.localStorage.getItem(STORAGE_KEY) !== null; } catch (e) { return false; }
+  }
+
   function markEdited() {
     state.isSample = false;
     saveState();
+    renderSampleBanner();
+  }
+
+  function renderSampleBanner() {
+    if (ui.sampleBanner) ui.sampleBanner.hidden = !state.isSample;
+  }
+
+  function resetToEmpty(message) {
+    var empty = core.normalizeState({});
+    state = { meetings: empty.meetings || [], isSample: false };
+    stopEdit();
+    saveState();
+    renderSampleBanner();
+    renderList();
+    announce(message || 'Đã xóa dữ liệu mẫu.');
   }
 
   function findMeeting(id) {
@@ -373,6 +392,8 @@
   function cacheUI() {
     ui = {
       storageWarning: byId('storage-warning'),
+      sampleBanner: byId('sample-banner'),
+      btnClearSample: byId('btn-clear-sample'),
       form: byId('meeting-form'),
       formTitle: byId('meeting-form-title'),
       title: byId('meeting-title'),
@@ -397,6 +418,11 @@
     ui.cancelBtn.addEventListener('click', stopEdit);
     ui.search.addEventListener('input', renderList);
     window.addEventListener('hashchange', focusFromHash);
+    if (ui.btnClearSample) {
+      ui.btnClearSample.addEventListener('click', function () {
+        resetToEmpty('Đã xóa dữ liệu mẫu. Bạn có thể bắt đầu sổ biên bản của riêng mình.');
+      });
+    }
   }
 
   function focusFromHash() {
@@ -415,8 +441,10 @@
   function init() {
     cacheUI();
     state = loadInitialState();
+    if (state.isSample && !hasStoredState()) saveState();
     fillForm(null);
     wireEvents();
+    renderSampleBanner();
     renderList();
     focusFromHash();
   }

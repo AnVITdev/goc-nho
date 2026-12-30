@@ -1,1 +1,8 @@
+# Công cụ triển khai & ghi chú nội bộ — không đẩy lên kho công khai
 .vercel
+.vercel/
+progress.md
+MIX/
+tests/
+node_modules/
+*.log
