@@ -1012,6 +1012,7 @@ main:focus {
 .preset-form input[type="number"] { width: 72px; }
 
 .focus-strip { border-top: 1.5px solid var(--rule, #c9c2b4); margin-top: 16px; padding-top: 12px; }
+.focus-strip > .btn { max-width: 100%; white-space: normal; text-align: center; }
 .focus-note-preview { border: 1.5px solid var(--rule, #c9c2b4); border-radius: 12px; padding: 12px 16px; background: #fdfdf8; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; }
 body.focus-mode .card:not(#timer-card) { display: none !important; }
 

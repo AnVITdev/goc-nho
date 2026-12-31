@@ -1055,7 +1055,8 @@ main:focus {
 .panel-title { margin: 18px 0 8px; font-size: 16px; }
 .field textarea { width: 100%; padding: 9px 12px; border: 1.5px solid var(--rule-strong, #b9c6d4); border-radius: 10px; background: #fff; color: inherit; font: inherit; resize: vertical; }
 .check-label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
-.file-label { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; }
+.file-label { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 100%; font-weight: 600; font-size: 14px; }
+.file-label input[type="file"] { max-width: 100%; min-width: 0; }
 .goal-bar { height: 9px; border-radius: 999px; background: var(--rule, #d5dee7); overflow: hidden; margin-top: 6px; min-width: 140px; flex: 1 1 140px; }
 .goal-bar__fill { height: 100%; background: #2f7d5b; }
 .goal-bar__fill.is-negative { background: #b14325; }

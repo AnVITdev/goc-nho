@@ -21,6 +21,7 @@
   var ui = {
     widgetGrid: $('widget-grid'),
     widgetsEmpty: $('widgets-empty'),
+    widgetsHint: $('widgets-hint'),
     storageWarning: $('storage-warning'),
     appSearch: $('app-search'),
     library: $('library'),
@@ -169,7 +170,7 @@
 
   function widgetTexts(tool, r) {
     if (prefs.privacy) return { metric: '••••••', sub: 'Đang ở chế độ riêng tư' };
-    if (!r || r.status === 'empty') return { metric: 'Chưa có dữ liệu', sub: 'Mở ứng dụng để bắt đầu.' };
+    if (!r || r.status === 'empty') return { metric: 'Chưa có dữ liệu', sub: 'Mở ứng dụng để xem dữ liệu mẫu.' };
     if (r.status === 'error') return { metric: 'Chưa đọc được dữ liệu', sub: r.error || 'Dữ liệu đã lưu đang gặp lỗi.' };
 
     if (tool.id === 'nhip-hoc') {
@@ -305,12 +306,14 @@
     grid.textContent = '';
     var vis = visibleOrder();
     var visibleCount = 0;
+    var emptyCount = 0;
 
     prefs.widgetOrder.forEach(function (id) {
       var tool = toolById(id);
       if (!tool || prefs.hiddenWidgets.indexOf(id) !== -1) return;
       visibleCount += 1;
       var r = summary[tool.widget];
+      if (!r || r.status === 'empty') emptyCount += 1;
       var texts = widgetTexts(tool, r);
       var pinned = prefs.pinned.indexOf(id) !== -1;
       var visIndex = vis.indexOf(id);
@@ -426,6 +429,7 @@
     });
 
     if (ui.widgetsEmpty) ui.widgetsEmpty.hidden = visibleCount !== 0;
+    if (ui.widgetsHint) ui.widgetsHint.hidden = !(visibleCount > 0 && emptyCount === visibleCount);
   }
 
   function togglePin(id) {

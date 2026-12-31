@@ -577,6 +577,14 @@ main:focus {
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .plan-chip__del {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+  }
+}
+
 .plan-chip__del:hover {
   background: var(--red-wash);
   color: var(--red);

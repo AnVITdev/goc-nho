@@ -88,6 +88,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 
 .milestone-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
 .milestone-item { display: flex; gap: 8px; align-items: center; }
 .footer { color: var(--ink-soft); padding: 4px 0 30px; font-size: 14px; }
+@media (pointer: coarse) {
+  .heat-cell { min-height: 36px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
