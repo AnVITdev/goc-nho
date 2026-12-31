@@ -145,7 +145,11 @@
     return cap ? out.slice(0, cap) : out;
   }
 
-  /** Tùy chọn trang chủ mặc định; tiền được che, chưa ẩn widget nào. */
+  /**
+   * Tùy chọn trang chủ mặc định; tiền được che, chưa ẩn widget nào.
+   * setup=false nghĩa là người dùng chưa chọn nhóm dùng (sinh viên / đi làm).
+   * apps là danh sách ứng dụng đang hiện trên trang chủ; rỗng = hiện đủ 12.
+   */
   function defaultHomePrefs() {
     return {
       version: 1,
@@ -156,7 +160,10 @@
       hiddenWidgets: [],
       widgetOrder: TOOL_IDS.slice(),
       pinned: [],
-      recent: []
+      recent: [],
+      setup: false,
+      persona: '',
+      apps: TOOL_IDS.slice()
     };
   }
 
@@ -184,6 +191,10 @@
       });
     }
     p.recent = recent.slice(0, 8);
+    p.setup = raw.setup === true;
+    if (raw.persona === 'student' || raw.persona === 'worker' || raw.persona === 'all') p.persona = raw.persona;
+    var apps = cleanIdList(raw.apps);
+    p.apps = apps.length ? apps : TOOL_IDS.slice();
     return p;
   }
 
@@ -1274,8 +1285,8 @@
     input = input || {};
     var errors = {};
     var name = typeof input.name === 'string' ? input.name.trim() : '';
-    if (!name) errors.name = 'Hãy nhập tên luật.';
-    else if (name.length > 60) errors.name = 'Tên luật tối đa 60 ký tự.';
+    if (!name) errors.name = 'Hãy nhập tên nhắc.';
+    else if (name.length > 60) errors.name = 'Tên nhắc tối đa 60 ký tự.';
     var minDue = Number(input.minDueCards);
     if (!isFinite(minDue) || Math.floor(minDue) !== minDue || minDue < 0 || minDue > 100000) {
       errors.minDueCards = 'Ngưỡng số thẻ phải là số nguyên từ 0 trở lên.';
@@ -1505,9 +1516,9 @@
     { id: 'bien-ban', key: BIEN_BAN_KEY, label: 'Biên Bản Họp', coreOption: 'bienBan' },
     { id: 'okr', key: OKR_KEY, label: 'Mục Tiêu Quý', coreOption: 'okr' },
     { id: 'trang-chu', key: HOME_PREFS_KEY, label: 'Trang chủ & widget' },
-    { id: 'khay-luu', key: TRAY_KEY, label: 'Khay lưu nhanh' },
-    { id: 'luat-tu-dong', key: FLOWS_KEY, label: 'Luật tự động' },
-    { id: 'thung-rac', key: SHARED_TRASH_KEY, label: 'Thùng rác dùng chung' }
+    { id: 'khay-luu', key: TRAY_KEY, label: 'Ghi nhanh' },
+    { id: 'luat-tu-dong', key: FLOWS_KEY, label: 'Nhắc tự động' },
+    { id: 'thung-rac', key: SHARED_TRASH_KEY, label: 'Thùng rác' }
   ];
 
   var BACKUP_COLLECTIONS = {

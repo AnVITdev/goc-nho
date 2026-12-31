@@ -24,14 +24,16 @@ Một góc nhỏ yên tĩnh cho ngày bận rộn — 12 ứng dụng học tậ
 
 ## Trang chủ làm được gì
 
-- **Hôm nay** — widget tóm tắt từng ứng dụng, kéo thả sắp xếp, ghim lên đầu Kho.
-- **Kho ứng dụng** — tìm theo tên hoặc việc cần làm, ứng dụng mở gần đây.
-- **Tìm kiếm liên ứng dụng** — một ô tìm xuyên việc, thẻ, môn học, giao dịch, món ăn, ghi chú, thói quen, hồ sơ ứng tuyển, biên bản họp và mục tiêu quý.
-- **Khay lưu nhanh** — gom ý tưởng trước, chuyển thành ghi chú hoặc nhiệm vụ sau.
-- **Quy trình học và luật tự động** — tạo việc ôn thẻ theo ngưỡng, không tạo trùng.
-- **Báo cáo tuần** — nhìn lại bảy ngày qua và in nếu cần.
-- **Sao lưu & phục hồi** — xuất/nhập JSON theo từng module, thùng rác dùng chung, chẩn đoán dữ liệu.
-- **Cài đặt giao diện** — sáng/tối, rộng/gọn, chế độ riêng tư, ẩn/hiện widget.
+Trang chủ được rút gọn theo phản hồi người dùng: ít chữ, đúng việc, chỉ hiện ứng dụng người dùng cần.
+
+- **Chào hỏi lần đầu** — lần đầu mở, trang che toàn màn hình và hỏi “Bạn là ai?” (Sinh viên, Người đi làm, hoặc xem thử). Bước 2 hỏi “Bạn muốn dùng gì?” để bỏ chọn ứng dụng không cần, rồi mới vào trang chủ. Có thể chọn lại trong Cài đặt.
+- **Hôm nay** — số việc đến hạn hôm nay (việc, thẻ, thói quen), nút “Thử với dữ liệu mẫu”, nhắc sao lưu; bên dưới là chỉ số từng ứng dụng đang chọn (kéo thả sắp xếp).
+- **Ứng dụng của bạn** — thẻ mở nhanh cho từng ứng dụng đang chọn. Bảng điều hướng bên trái (và bảng “Chuyển ứng dụng” trong mỗi ứng dụng) cũng chỉ hiện các ứng dụng này.
+- **＋ Thêm ứng dụng** — mục gấp liệt kê đủ 12 ứng dụng, bấm “＋ Thêm” / “− Bớt” để chọn, kèm lịch sử vừa mở.
+- **Ghi nhanh, nhắc tự động và báo cáo tuần** — mục gấp: tìm kiếm liên ứng dụng, Ghi nhanh, Nhắc tự động, Báo cáo tuần.
+- **Sao lưu và dữ liệu** — mục gấp: xuất/nhập JSON theo từng ứng dụng, dung lượng, thùng rác, kiểm tra dữ liệu.
+- **Cài đặt giao diện** — mục gấp: nhóm dùng, sáng/tối, rộng/gọn, chế độ riêng tư, widget hiển thị.
+- **Giới thiệu & hướng dẫn** (`gioi-thieu.html`) — phần giới thiệu, ba bước bắt đầu và bảng 12 ứng dụng tách riêng, không nằm trên trang chủ; có liên kết ở chân trang.
 
 ## Chạy cục bộ
 
@@ -49,7 +51,8 @@ Mở <http://localhost:4173/>. Nên dùng một server tĩnh (không mở trực
 ## Cấu trúc thư mục
 
 ```
-index.html, suite.css, suite.js     Trang chủ và lớp giao diện dùng chung
+index.html, gioi-thieu.html          Trang chủ và trang giới thiệu riêng
+suite.css, suite.js                 Lớp giao diện dùng chung, lọc bảng chuyển ứng dụng theo lựa chọn
 home.js, dashboard.js               Logic trang chủ, tìm kiếm, sao lưu, báo cáo
 quick-create.js, shared-trash.js    Tiện ích dùng chung giữa các ứng dụng
 register-sw.js, sw.js               Đăng ký và service worker (cache tệp tĩnh)
