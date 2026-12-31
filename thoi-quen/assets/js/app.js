@@ -18,6 +18,7 @@
 
   var state = null;
   var ui = {};
+  var openHabits = {};
   var selectedDay = null;
   var monthCursor = null;
   var journalMood = null;
@@ -199,69 +200,98 @@
     renderSummary();
   }
 
+  function buildWeekStrip(habit) {
+    var days = core.weekDays(selectedDay);
+    var labels = [];
+    var strip = el('span', 'habit-week');
+    days.forEach(function (day, idx) {
+      var occ = core.occurrenceStatus(habit, state.entries, day);
+      var cls = 'week-dot';
+      var stateText = 'chưa tới';
+      if (!occ.scheduled) {
+        cls += ' is-off';
+        stateText = 'không đặt lịch';
+      } else if (occ.satisfied) {
+        cls += ' is-done';
+        stateText = 'xong';
+      } else if (occ.skipped) {
+        cls += ' is-skip';
+        stateText = 'nghỉ';
+      } else if (day < today()) {
+        cls += ' is-missed';
+        stateText = 'chưa làm';
+      }
+      if (day === selectedDay) cls += ' is-today';
+      var dot = el('span', cls);
+      strip.appendChild(dot);
+      labels.push(core.WEEKDAY_LABELS[idx] + ' ' + stateText);
+    });
+    strip.setAttribute('role', 'img');
+    strip.setAttribute('aria-label', 'Tuần này: ' + labels.join(', ') + '.');
+    strip.title = 'Tuần này: ' + labels.join(' · ');
+    return strip;
+  }
+
   function buildHabitRow(habit) {
     var li = el('li', 'habit-row');
     li.id = 'habit-' + habit.id;
     var occ = core.occurrenceStatus(habit, state.entries, selectedDay);
     if (occ.satisfied) li.classList.add('is-done');
     if (occ.skipped) li.classList.add('is-skip');
+    var isOpen = openHabits[habit.id] === true;
+    if (isOpen) li.classList.add('is-open');
 
-    var main = el('div', 'habit-main');
-    main.appendChild(el('span', 'habit-name', habit.name));
-    var monday = core.mondayOf(selectedDay);
-    var week = core.weeklyProgress(habit, state.entries, monday);
-    var st = core.streak(habit, state.entries, today());
-    var meta = scheduleText(habit) + ' · ' + core.GROUP_LABEL[habit.group] +
-      ' · Chuỗi ' + st.count + ' lần đạt · Tuần này ' + week.done + '/' + week.target;
-    if (habit.kind === 'count') {
-      meta += ' · Mục tiêu mỗi lần: ' + habit.targetAmount + ' ' + habit.unit;
+    var detailId = 'habit-detail-' + habit.id;
+    var details = null;
+    var moreBtn = null;
+
+    var head = el('div', 'habit-head');
+    var title = el('div', 'habit-title');
+    title.appendChild(el('span', 'habit-name', habit.name));
+    title.appendChild(buildWeekStrip(habit));
+    head.appendChild(title);
+    if (occ.skipped) {
+      head.appendChild(el('span', 'habit-mark', 'Nghỉ'));
+    } else if (occ.satisfied) {
+      head.appendChild(el('span', 'habit-mark', 'Đã xong'));
     }
-    if (!occ.scheduled) meta += ' · Không đặt lịch ngày này';
-    else if (occ.satisfied) meta += ' · Đã đạt ngày này';
-    else if (occ.skipped) meta += ' · Đã báo nghỉ ngày này';
-    main.appendChild(el('span', 'habit-meta', meta));
-    li.appendChild(main);
 
-    var actions = el('div', 'habit-actions');
     if (occ.scheduled) {
-      if (habit.kind === 'count') {
-        var countInput = document.createElement('input');
-        countInput.type = 'number';
-        countInput.min = '0';
-        countInput.step = '1';
-        countInput.className = 'count-input';
-        countInput.placeholder = 'Số ' + habit.unit;
-        countInput.value = occ.entry && occ.entry.value !== null ? String(occ.entry.value) : '';
-        countInput.setAttribute('aria-label', 'Số lượng cho thói quen ' + habit.name + ' ngày ' + fmtDay(selectedDay));
-        actions.appendChild(countInput);
-        var saveCount = el('button', 'btn btn--primary btn--small', 'Lưu số lượng');
-        saveCount.type = 'button';
-        saveCount.addEventListener('click', function () {
-          var v = Number(countInput.value);
-          if (!isFinite(v) || v < 0) {
-            announce('Số lượng không hợp lệ. Hãy nhập số từ 0 trở lên.');
-            countInput.focus();
-            return;
-          }
-          if (v === 0) setEntry(habit, null, null);
-          else setEntry(habit, 'done', v);
-          announce(v > 0
-            ? 'Đã ghi ' + v + ' ' + habit.unit + ' cho ' + habit.name + '.'
-            : 'Đã bỏ ghi nhận của ' + habit.name + ' ngày ' + fmtDay(selectedDay) + '.');
-        });
-        actions.appendChild(saveCount);
-      } else {
-        var doneBtn = el('button', 'btn btn--small' + (occ.satisfied ? ' btn--primary' : ''),
-          occ.satisfied ? 'Đã xong — bấm để bỏ' : 'Đánh dấu đã xong');
-        doneBtn.type = 'button';
-        doneBtn.addEventListener('click', function () {
-          if (occ.satisfied) setEntry(habit, null, null);
-          else setEntry(habit, 'done', null);
-        });
-        actions.appendChild(doneBtn);
-      }
+      var doneBtn = el('button', 'habit-quick', occ.satisfied ? '✓ Xong' : 'Xong');
+      doneBtn.type = 'button';
+      doneBtn.setAttribute('aria-pressed', occ.satisfied ? 'true' : 'false');
+      doneBtn.setAttribute('aria-label', (occ.satisfied ? 'Bỏ đánh dấu xong ' : 'Đánh dấu xong ') + habit.name);
+      doneBtn.addEventListener('click', function () {
+        if (occ.satisfied) setEntry(habit, null, null);
+        else setEntry(habit, 'done', habit.kind === 'count' ? habit.targetAmount : null);
+      });
+      head.appendChild(doneBtn);
+    }
+
+    moreBtn = el('button', 'habit-more');
+    moreBtn.type = 'button';
+    moreBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    moreBtn.setAttribute('aria-controls', detailId);
+    moreBtn.setAttribute('aria-label', 'Chi tiết thói quen ' + habit.name);
+    moreBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+    moreBtn.addEventListener('click', function () {
+      var open = li.classList.toggle('is-open');
+      details.hidden = !open;
+      moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) openHabits[habit.id] = true;
+      else delete openHabits[habit.id];
+    });
+    head.appendChild(moreBtn);
+    li.appendChild(head);
+
+    details = el('div', 'habit-details');
+    details.id = detailId;
+    details.hidden = !isOpen;
+
+    var actions = el('div', 'habit-detail-actions');
+    if (occ.scheduled) {
       var skipBtn = el('button', 'btn btn--ghost btn--small',
-        occ.skipped ? 'Hủy báo nghỉ' : 'Báo nghỉ hôm nay');
+        occ.skipped ? 'Hủy nghỉ' : 'Báo nghỉ');
       skipBtn.type = 'button';
       skipBtn.addEventListener('click', function () {
         if (occ.skipped) setEntry(habit, null, null);
@@ -277,6 +307,7 @@
     pauseBtn.type = 'button';
     pauseBtn.addEventListener('click', function () {
       habit.active = false;
+      delete openHabits[habit.id];
       markEdited();
       renderHabits();
       renderHeatmap();
@@ -298,6 +329,7 @@
       }
       state.habits = state.habits.filter(function (h) { return h.id !== habit.id; });
       delete state.entries[habit.id];
+      delete openHabits[habit.id];
       state.nextWeekPlan = (state.nextWeekPlan || []).filter(function (p) { return p.sourceId !== habit.id; });
       markEdited();
       renderHabits();
@@ -307,7 +339,8 @@
       announce('Đã xóa thói quen: ' + habit.name + '.');
     });
     actions.appendChild(delBtn);
-    li.appendChild(actions);
+    details.appendChild(actions);
+    li.appendChild(details);
     return li;
   }
 
@@ -320,6 +353,8 @@
     Object.keys(groups).forEach(function (k) { groups[k].textContent = ''; });
     ui.pausedList.textContent = '';
     var activeCount = 0;
+    var groupCount = { morning: 0, evening: 0, any: 0 };
+    var pausedCount = 0;
     state.habits.forEach(function (habit) {
       if (habit.active === false) {
         var li = el('li', 'habit-row');
@@ -338,13 +373,32 @@
         });
         li.appendChild(resume);
         ui.pausedList.appendChild(li);
+        pausedCount += 1;
         return;
       }
       activeCount += 1;
+      groupCount[habit.group] += 1;
       groups[habit.group].appendChild(buildHabitRow(habit));
     });
     ui.habitEmpty.hidden = activeCount > 0;
-    ui.pausedEmpty.hidden = state.habits.some(function (h) { return h.active === false; });
+    if (ui.todayProgress) {
+      var schedToday = 0;
+      var doneToday = 0;
+      state.habits.forEach(function (h) {
+        if (h.active === false) return;
+        var o = core.occurrenceStatus(h, state.entries, selectedDay);
+        if (!o.scheduled) return;
+        schedToday += 1;
+        if (o.satisfied) doneToday += 1;
+      });
+      ui.todayProgress.hidden = schedToday === 0;
+      ui.todayProgress.textContent = doneToday + '/' + schedToday + ' xong';
+    }
+    if (ui.morningTitle) ui.morningTitle.hidden = groupCount.morning === 0;
+    if (ui.eveningTitle) ui.eveningTitle.hidden = groupCount.evening === 0;
+    if (ui.anyTitle) ui.anyTitle.hidden = groupCount.any === 0;
+    if (ui.pausedTitle) ui.pausedTitle.hidden = pausedCount === 0;
+    ui.pausedEmpty.hidden = true;
   }
 
   function handleAddHabit(e) {
@@ -971,11 +1025,16 @@
       storageWarning: byId('storage-warning'),
       selectedDay: byId('selected-day'),
       selectedDayLabel: byId('selected-day-label'),
+      todayProgress: byId('today-progress'),
       routineMorning: byId('routine-morning'),
       routineEvening: byId('routine-evening'),
       routineAny: byId('routine-any'),
+      morningTitle: byId('routine-morning-title'),
+      eveningTitle: byId('routine-evening-title'),
+      anyTitle: byId('routine-any-title'),
       habitEmpty: byId('habit-empty'),
       pausedList: byId('paused-list'),
+      pausedTitle: byId('paused-title'),
       pausedEmpty: byId('paused-empty'),
       habitForm: byId('habit-form'),
       habitName: byId('habit-name'),

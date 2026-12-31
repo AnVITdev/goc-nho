@@ -58,7 +58,7 @@
   <div class="wrap topbar__inner">
     <div class="brand__text">
       <h1 class="brand__name">Thói Quen</h1>
-      <p class="brand__tagline">Đều đặn theo nhịp của bạn — ngày nghỉ cũng được tính là tôn trọng lịch.</p>
+      <p class="brand__tagline">Đều đặn theo nhịp của bạn.</p>
     </div>
     <p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p>
   </div>
@@ -74,22 +74,24 @@
       </div>
     </div>
     <p class="selected-label" id="selected-day-label"></p>
+    <p class="today-progress" id="today-progress" hidden></p>
 
-    <h3 class="panel-title">Chuỗi buổi sáng</h3>
+    <h3 class="panel-title" id="routine-morning-title">Buổi sáng</h3>
     <ul class="habit-list" id="routine-morning"></ul>
-    <h3 class="panel-title">Chuỗi buổi tối</h3>
+    <h3 class="panel-title" id="routine-evening-title">Buổi tối</h3>
     <ul class="habit-list" id="routine-evening"></ul>
-    <h3 class="panel-title">Cả ngày</h3>
+    <h3 class="panel-title" id="routine-any-title">Cả ngày</h3>
     <ul class="habit-list" id="routine-any"></ul>
-    <p class="list-empty" id="habit-empty">Chưa có thói quen nào. Tạo thói quen đầu tiên ở biểu mẫu bên dưới.</p>
+    <p class="list-empty" id="habit-empty">Chưa có thói quen nào. Bấm “Thêm thói quen” bên dưới để tạo.</p>
 
-    <h3 class="panel-title">Thói quen đã tạm dừng</h3>
+    <h3 class="panel-title" id="paused-title">Đang tạm dừng</h3>
     <ul class="habit-list" id="paused-list"></ul>
     <p class="list-empty" id="paused-empty">Không có thói quen nào đang tạm dừng.</p>
   </section>
 
-  <section class="card sheet" aria-labelledby="new-habit-title">
-    <h2 class="section-title" id="new-habit-title">Thêm thói quen</h2>
+  <section class="card sheet">
+    <details class="disclosure">
+    <summary class="section-title" id="new-habit-title">Thêm thói quen</summary>
     <form id="habit-form" novalidate>
       <div class="form-row">
         <div class="field field--grow">
@@ -135,6 +137,7 @@
       </div>
       <p class="form-error" id="habit-error" role="alert"></p>
     </form>
+    </details>
   </section>
 
   <section class="card sheet" aria-labelledby="heatmap-title">
