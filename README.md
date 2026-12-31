@@ -26,7 +26,7 @@ Một góc nhỏ yên tĩnh cho ngày bận rộn — 12 ứng dụng học tậ
 
 Trang chủ được rút gọn theo phản hồi người dùng: ít chữ, đúng việc, chỉ hiện ứng dụng người dùng cần.
 
-- **Chào hỏi lần đầu** — lần đầu mở, trang che toàn màn hình và hỏi “Bạn là ai?” (Sinh viên, Người đi làm, hoặc xem thử). Bước 2 hỏi “Bạn muốn dùng gì?” để bỏ chọn ứng dụng không cần, rồi mới vào trang chủ. Có thể chọn lại trong Cài đặt.
+- **Chào hỏi lần đầu** — lần đầu mở, trang che toàn màn hình và hỏi 3 câu ngắn: “Bạn là ai?” (Sinh viên, Người đi làm, Vừa học vừa làm), “Bạn muốn Góc nhỏ giúp việc gì?” (chọn tối đa 4 việc) và “Việc nào cần làm trước?”. Bước 4 là trang gợi ý: chỉ các ứng dụng hợp với câu trả lời mới hiện, kèm lý do “Vì bạn chọn…”, và ứng dụng cho việc ưu tiên được xếp lên đầu. Trang chủ chỉ hiện các ứng dụng người dùng giữ lại; muốn thêm thì mở “＋ Thêm ứng dụng” hoặc “Làm lại khảo sát” trong Cài đặt.
 - **Hôm nay** — số việc đến hạn hôm nay (việc, thẻ, thói quen), nút “Thử với dữ liệu mẫu”, nhắc sao lưu; bên dưới là chỉ số từng ứng dụng đang chọn (kéo thả sắp xếp).
 - **Ứng dụng của bạn** — thẻ mở nhanh cho từng ứng dụng đang chọn. Bảng điều hướng bên trái (và bảng “Chuyển ứng dụng” trong mỗi ứng dụng) cũng chỉ hiện các ứng dụng này.
 - **＋ Thêm ứng dụng** — mục gấp liệt kê đủ 12 ứng dụng, bấm “＋ Thêm” / “− Bớt” để chọn, kèm lịch sử vừa mở.

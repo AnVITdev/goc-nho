@@ -117,7 +117,7 @@
       <section id="ung-dung" aria-labelledby="ung-dung-title">
         <div class="section-head">
           <h2 id="ung-dung-title">Ứng dụng của bạn</h2>
-          <p class="section-head__note">Bấm để mở. Muốn thêm hay bớt thì mở mục bên dưới.</p>
+          <p class="section-head__note">Chỉ ứng dụng bạn chọn hiện ở đây. Cần thêm thì mở “＋ Thêm ứng dụng” bên dưới.</p>
         </div>
         <div class="app-grid" id="app-grid"></div>
         <details class="adv" id="them">
@@ -291,7 +291,7 @@
         <div class="setting-row">
           <p class="setting-row__label" id="label-persona">Nhóm dùng</p>
           <p class="setting-row__hint" id="persona-current">Đang hiện đủ 12 ứng dụng.</p>
-          <button type="button" class="hub-btn" id="setting-persona">Chọn lại nhóm dùng</button>
+          <button type="button" class="hub-btn" id="setting-persona">Làm lại khảo sát</button>
         </div>
 
         <div class="setting-row">
@@ -366,34 +366,12 @@
 
 <div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
   <div class="setup__box">
-    <p class="setup__hello">Chào bạn 👋</p>
-    <div class="setup__step" id="setup-step-1">
-      <h2 id="setup-title">Bạn là ai?</h2>
-      <p class="setup__lead">Chọn một nhóm. Góc nhỏ sẽ gợi ý ứng dụng hợp với bạn, rồi bạn chọn lại ở bước sau.</p>
-      <div class="setup__grid">
-        <button type="button" class="setup-card" data-persona="student">
-          <strong>Sinh viên</strong>
-          <span>Học tập, ghi chú và tiêu tiền mỗi ngày.</span>
-        </button>
-        <button type="button" class="setup-card" data-persona="worker">
-          <strong>Người đi làm</strong>
-          <span>Việc hằng ngày, họp hành, mục tiêu quý.</span>
-        </button>
-        <button type="button" class="setup-card" data-persona="all">
-          <strong>Tôi chỉ xem thử</strong>
-          <span>Cho tôi xem đủ 12 ứng dụng.</span>
-        </button>
-      </div>
+    <div class="setup__top">
+      <p class="setup__hello">Chào bạn 👋</p>
+      <p class="setup__progress" id="setup-progress" aria-live="polite">Bước 1 / 4</p>
     </div>
-    <div class="setup__step" id="setup-step-2" hidden>
-      <h2>Bạn muốn dùng gì?</h2>
-      <p class="setup__lead">Bỏ chọn ứng dụng bạn không cần. Muốn thêm lại thì mở “Thêm ứng dụng” ở trang chủ.</p>
-      <div class="setup__apps" id="setup-apps"></div>
-      <div class="setup__actions">
-        <button type="button" class="hub-btn" id="setup-back">← Quay lại</button>
-        <button type="button" class="hub-btn hub-btn--primary" id="setup-done">Vào Góc nhỏ</button>
-      </div>
-    </div>
+    <div id="setup-step"></div>
+    <p class="setup__status" id="setup-status" role="status"></p>
     <p class="setup__skip"><button type="button" class="hub-btn hub-btn--quiet" id="setup-skip">Bỏ qua, hiện đủ 12 ứng dụng</button></p>
   </div>
 </div>

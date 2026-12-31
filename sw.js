@@ -7,7 +7,7 @@
  * service worker mới sẽ chờ (waiting) để trang chủ hỏi người dùng cập
  * nhật chủ động thay vì tự thay giữa chừng.
  */
-var CACHE_VERSION = 'goc-nho-static-v9';
+var CACHE_VERSION = 'goc-nho-static-v11';
 
 var CORE_ASSETS = [
   './',

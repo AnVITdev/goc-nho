@@ -20,8 +20,10 @@
   var setupOpen = false;
   var setupReopen = false;
   var setupStep = 1;
-  var setupDraft = [];
-  var setupPersona = '';
+  var setupRole = '';
+  var setupNeeds = [];
+  var setupPriority = '';
+  var setupAppsDraft = [];
 
   function $(id) { return document.getElementById(id); }
   var ui = {
@@ -33,11 +35,9 @@
     appPicker: $('app-picker'),
     appPickerStatus: $('app-picker-status'),
     setup: $('setup'),
-    setupStep1: $('setup-step-1'),
-    setupStep2: $('setup-step-2'),
-    setupApps: $('setup-apps'),
-    setupBack: $('setup-back'),
-    setupDone: $('setup-done'),
+    setupProgress: $('setup-progress'),
+    setupStep: $('setup-step'),
+    setupStatus: $('setup-status'),
     setupSkip: $('setup-skip'),
     navApps: $('hub-nav-apps'),
     navMore: $('hub-nav-more'),
@@ -78,12 +78,6 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var STAR_PATH = 'M12 3.6l2.5 5.1 5.6.8-4.1 3.9 1 5.6-5-2.7-5 2.7 1-5.6L3.9 9.5l5.6-.8z';
   var ICONS = {
-    grip: [['circle', { cx: 9, cy: 6, r: 1.4, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 15, cy: 6, r: 1.4, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 9, cy: 12, r: 1.4, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 15, cy: 12, r: 1.4, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 9, cy: 18, r: 1.4, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 15, cy: 18, r: 1.4, fill: 'currentColor', stroke: 'none' }]],
     star: [['path', { d: STAR_PATH }]],
     starFill: [['path', { d: STAR_PATH, fill: 'currentColor' }]],
     up: [['path', { d: 'M12 19V5M6 11l6-6 6 6' }]],
@@ -649,12 +643,26 @@
 
   /* ---------- Ứng dụng của bạn, bộ chọn ứng dụng và nhóm dùng ---------- */
 
-  var PERSONA_APPS = {
-    student: ['nhip-hoc', 'the-nho', 'gpa-la-ban', 'ghi-chu', 'so-thu-chi', 'thoi-quen'],
-    worker: ['van-phong', 'bien-ban', 'okr', 'ung-tuyen', 'ghi-chu', 'so-thu-chi', 'thoi-quen'],
-    all: TOOLS.map(function (t) { return t.id; })
-  };
-  var PERSONA_LABELS = { student: 'Sinh viên', worker: 'Người đi làm', all: 'Đủ 12 ứng dụng' };
+  var PERSONA_LABELS = { student: 'Sinh viên', worker: 'Người đi làm', all: 'Vừa học vừa làm' };
+
+  /* Khảo sát chào lần đầu: 3 câu hỏi ngắn rồi tới trang gợi ý. */
+  var SETUP_MAX_NEEDS = 4;
+  var SETUP_ROLES = [
+    { id: 'student', name: 'Sinh viên', desc: 'Lịch học, ôn thi, ghi chú và tiền sinh hoạt.' },
+    { id: 'worker', name: 'Người đi làm', desc: 'Việc văn phòng, họp hành, mục tiêu và tìm việc.' },
+    { id: 'both', name: 'Vừa học vừa làm', desc: 'Cần cả việc học lẫn việc làm.' }
+  ];
+  var SETUP_NEEDS = [
+    { id: 'study', label: 'Sắp lịch học và ôn thi', hint: 'Lịch học, thẻ ghi nhớ, điểm GPA.', roles: ['student', 'both'], apps: ['nhip-hoc', 'the-nho', 'gpa-la-ban'] },
+    { id: 'notes', label: 'Ghi chú bài học, tài liệu', hint: 'Sổ ghi chú theo môn, tìm lại nhanh.', roles: ['student', 'worker', 'both'], apps: ['ghi-chu'] },
+    { id: 'money', label: 'Quản lý tiền hằng ngày', hint: 'Ghi thu chi, xem số dư tháng.', roles: ['student', 'worker', 'both'], apps: ['so-thu-chi'] },
+    { id: 'habits', label: 'Duy trì thói quen tốt', hint: 'Đánh dấu mỗi ngày và giữ chuỗi.', roles: ['student', 'worker', 'both'], apps: ['thoi-quen'] },
+    { id: 'office', label: 'Việc văn phòng và họp hành', hint: 'Việc trong ngày, biên bản cuộc họp.', roles: ['worker', 'both'], apps: ['van-phong', 'bien-ban'] },
+    { id: 'okr', label: 'Đặt mục tiêu quý', hint: 'Mục tiêu và kết quả đo được.', roles: ['worker', 'both'], apps: ['okr'] },
+    { id: 'job', label: 'Tìm việc và theo dõi ứng tuyển', hint: 'Hồ sơ ứng tuyển, lịch phỏng vấn.', roles: ['worker', 'both'], apps: ['ung-tuyen'] },
+    { id: 'meals', label: 'Lên thực đơn và đi chợ', hint: 'Xếp món cả tuần, danh sách đi chợ.', roles: ['student', 'worker', 'both'], apps: ['thuc-don-tuan'] },
+    { id: 'tools', label: 'Bộ tiện ích nhanh', hint: 'Máy tính, đổi đơn vị, hẹn giờ.', roles: ['student', 'worker', 'both'], apps: ['tien-ich'] }
+  ];
 
   function selectedApps() {
     return Array.isArray(prefs.apps) && prefs.apps.length ? prefs.apps : TOOLS.map(function (t) { return t.id; });
@@ -679,89 +687,277 @@
     });
   }
 
+  function setupNeedsForRole(role) {
+    return SETUP_NEEDS.filter(function (n) { return n.roles.indexOf(role) !== -1; });
+  }
+
+  function setupNeedById(id) {
+    for (var i = 0; i < SETUP_NEEDS.length; i++) {
+      if (SETUP_NEEDS[i].id === id) return SETUP_NEEDS[i];
+    }
+    return null;
+  }
+
+  /* Ứng dụng gợi ý: việc ưu tiên đứng trước, kèm lý do vì sao được gợi ý. */
+  function setupRecommendations() {
+    var order = [];
+    if (setupPriority && setupNeeds.indexOf(setupPriority) !== -1) order.push(setupPriority);
+    setupNeeds.forEach(function (id) { if (order.indexOf(id) === -1) order.push(id); });
+    var items = [];
+    order.forEach(function (nid) {
+      var need = setupNeedById(nid);
+      if (!need) return;
+      need.apps.forEach(function (aid) {
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].id === aid) {
+            if (items[i].reasons.indexOf(need.label) === -1) items[i].reasons.push(need.label);
+            return;
+          }
+        }
+        items.push({ id: aid, reasons: [need.label] });
+      });
+    });
+    return items;
+  }
+
+  function setupRecommendedIds() {
+    return setupRecommendations().map(function (r) { return r.id; });
+  }
+
+  function setSetupStatus(text) {
+    if (ui.setupStatus) ui.setupStatus.textContent = text || '';
+  }
+
+  function resetSetupState() {
+    setupStep = 1;
+    setupRole = '';
+    setupNeeds = [];
+    setupPriority = '';
+    setupAppsDraft = [];
+    setSetupStatus('');
+  }
+
   function syncSetupVisibility() {
     var open = !prefs.setup || setupOpen;
     if (ui.setup) ui.setup.hidden = !open;
     document.body.classList.toggle('setup-open', open);
   }
 
-  function showSetupStep(step) {
-    setupStep = step;
-    if (ui.setupStep1) ui.setupStep1.hidden = step !== 1;
-    if (ui.setupStep2) ui.setupStep2.hidden = step !== 2;
-    if (step === 2) renderSetupApps();
+  function setupButton(label, action, primary) {
+    var btn = el('button', 'hub-btn' + (primary ? ' hub-btn--primary' : ''), label);
+    btn.type = 'button';
+    btn.dataset.setupAction = action;
+    return btn;
   }
 
-  function renderSetupApps() {
-    var box = ui.setupApps;
+  function updateSetupProgress() {
+    if (ui.setupProgress) ui.setupProgress.textContent = 'Bước ' + setupStep + ' / 4';
+  }
+
+  function updateNeedsUi() {
+    var count = ui.setupStep ? ui.setupStep.querySelector('#setup-count') : null;
+    if (count) count.textContent = 'Đã chọn ' + setupNeeds.length + ' / ' + SETUP_MAX_NEEDS + ' việc.';
+    var next = ui.setupStep ? ui.setupStep.querySelector('[data-setup-action="next"]') : null;
+    if (next) next.disabled = setupNeeds.length === 0;
+  }
+
+  function renderSetup() {
+    var box = ui.setupStep;
     if (!box) return;
+    updateSetupProgress();
     box.textContent = '';
-    TOOLS.forEach(function (tool) {
-      var label = el('label', 'setup-app');
-      label.style.setProperty('--accent', tool.accent || '');
-      var input = document.createElement('input');
-      input.type = 'checkbox';
-      input.value = tool.id;
-      input.checked = setupDraft.indexOf(tool.id) !== -1;
-      input.dataset.setupApp = tool.id;
-      label.appendChild(input);
-      label.appendChild(el('strong', '', tool.name));
-      box.appendChild(label);
-    });
+    var actions = null;
+
+    function head(title, lead) {
+      var h2 = el('h2', '', title);
+      h2.id = 'setup-title';
+      box.appendChild(h2);
+      if (lead) box.appendChild(el('p', 'setup__lead', lead));
+    }
+
+    function finishActions() {
+      actions = el('div', 'setup__actions');
+      box.appendChild(actions);
+    }
+
+    if (setupStep === 1) {
+      head('Bạn là ai?', 'Góc nhỏ hỏi 3 câu ngắn để chọn đúng ứng dụng cho bạn. Không mất quá một phút.');
+      var grid = el('div', 'setup__grid');
+      SETUP_ROLES.forEach(function (role) {
+        var btn = el('button', 'setup-card');
+        btn.type = 'button';
+        btn.dataset.setupRole = role.id;
+        btn.appendChild(el('strong', '', role.name));
+        btn.appendChild(el('span', '', role.desc));
+        grid.appendChild(btn);
+      });
+      box.appendChild(grid);
+      finishActions();
+      actions.appendChild(setupButton('Bỏ qua, hiện đủ 12 ứng dụng', 'skip'));
+    } else if (setupStep === 2) {
+      head('Bạn muốn Góc nhỏ giúp việc gì?', 'Chọn tối đa ' + SETUP_MAX_NEEDS + ' việc. Gợi ý ở bước sau dựa vào lựa chọn này.');
+      var list = el('div', 'setup__apps');
+      setupNeedsForRole(setupRole).forEach(function (need) {
+        var label = el('label', 'setup-app');
+        var input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = need.id;
+        input.checked = setupNeeds.indexOf(need.id) !== -1;
+        input.dataset.setupNeed = need.id;
+        label.appendChild(input);
+        var text = el('span', 'setup-app__text');
+        text.appendChild(el('strong', '', need.label));
+        text.appendChild(el('small', '', need.hint));
+        label.appendChild(text);
+        list.appendChild(label);
+      });
+      box.appendChild(list);
+      var countLine = el('p', 'setup__count', '');
+      countLine.id = 'setup-count';
+      box.appendChild(countLine);
+      finishActions();
+      actions.appendChild(setupButton('← Quay lại', 'back'));
+      var next = setupButton('Tiếp tục →', 'next', true);
+      next.disabled = setupNeeds.length === 0;
+      actions.appendChild(next);
+      updateNeedsUi();
+    } else if (setupStep === 3) {
+      head('Việc nào cần làm trước?', 'Góc nhỏ xếp ứng dụng cho việc này lên đầu trang chủ.');
+      var picks = el('div', 'setup__grid');
+      setupNeeds.forEach(function (id) {
+        var need = setupNeedById(id);
+        if (!need) return;
+        var btn = el('button', 'setup-card');
+        btn.type = 'button';
+        btn.dataset.setupPriority = need.id;
+        btn.appendChild(el('strong', '', need.label));
+        btn.appendChild(el('span', '', need.hint));
+        picks.appendChild(btn);
+      });
+      box.appendChild(picks);
+      finishActions();
+      actions.appendChild(setupButton('← Quay lại', 'back'));
+    } else {
+      head('Gợi ý cho bạn', 'Chỉ những ứng dụng bạn giữ lại mới hiện trên trang chủ. Muốn thêm sau, mở “＋ Thêm ứng dụng”.');
+      var recs = setupRecommendations();
+      var chosen = setupAppsDraft.filter(function (id) { return setupRecommendedIds().indexOf(id) !== -1; });
+      var list4 = el('div', 'setup__apps');
+      recs.forEach(function (rec, index) {
+        var tool = toolById(rec.id);
+        if (!tool) return;
+        var row = el('label', 'setup-app setup-app--rec');
+        var input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = rec.id;
+        input.checked = chosen.indexOf(rec.id) !== -1;
+        input.dataset.setupApp = rec.id;
+        row.appendChild(input);
+        var text = el('span', 'setup-app__text');
+        text.appendChild(el('strong', '', tool.name));
+        if (index === 0) text.appendChild(el('span', 'setup-app__badge', 'Bắt đầu tại đây'));
+        text.appendChild(el('small', '', 'Vì bạn chọn: ' + rec.reasons.join(' · ')));
+        row.appendChild(text);
+        list4.appendChild(row);
+      });
+      box.appendChild(list4);
+      finishActions();
+      actions.appendChild(setupButton('← Quay lại', 'back'));
+      actions.appendChild(setupButton('Vào Góc nhỏ', 'finish', true));
+    }
+  }
+
+  function showSetupStep(step) {
+    setupStep = step;
+    setSetupStatus('');
+    renderSetup();
+    var first = ui.setupStep ? ui.setupStep.querySelector('button, input') : null;
+    if (first && typeof first.focus === 'function') first.focus();
   }
 
   function openSetup() {
     setupOpen = true;
     setupReopen = prefs.setup === true;
-    setupPersona = '';
-    setupDraft = [];
-    showSetupStep(1);
+    resetSetupState();
     if (ui.setupSkip) {
       ui.setupSkip.textContent = setupReopen ? 'Đóng' : 'Bỏ qua, hiện đủ 12 ứng dụng';
     }
     syncSetupVisibility();
-    var first = ui.setup ? ui.setup.querySelector('[data-persona]') : null;
-    if (first && typeof first.focus === 'function') first.focus();
+    showSetupStep(1);
   }
 
   function closeSetup() {
+    resetSetupState();
     setupOpen = false;
     setupReopen = false;
-    setupDraft = [];
-    setupPersona = '';
-    showSetupStep(1);
     syncSetupVisibility();
   }
 
   function finishSetup() {
-    var apps = TOOLS.map(function (t) { return t.id; }).filter(function (id) {
-      return setupDraft.indexOf(id) !== -1;
-    });
-    if (!apps.length) apps = PERSONA_APPS.all.slice();
+    var all = setupRecommendedIds();
+    var apps = all.filter(function (id) { return setupAppsDraft.indexOf(id) !== -1; });
+    if (!apps.length) {
+      setSetupStatus('Chọn ít nhất một ứng dụng để vào nhà nhé.');
+      return;
+    }
+    var rest = TOOLS.map(function (t) { return t.id; }).filter(function (id) { return apps.indexOf(id) === -1; });
     prefs.apps = apps;
-    prefs.persona = setupPersona || (apps.length === PERSONA_APPS.all.length ? 'all' : '');
+    prefs.widgetOrder = apps.concat(rest);
+    prefs.persona = setupRole === 'both' ? 'all' : (setupRole || 'all');
     prefs.setup = true;
+    resetSetupState();
     setupOpen = false;
     setupReopen = false;
-    setupDraft = [];
-    setupPersona = '';
-    showSetupStep(1);
     syncSetupVisibility();
     savePrefs();
     refreshAppsViews();
   }
 
-  function choosePersona(persona) {
-    if (!PERSONA_APPS[persona]) return;
-    setupPersona = persona;
-    setupDraft = PERSONA_APPS[persona].slice();
-    if (persona === 'all') {
-      finishSetup();
-      return;
+  function chooseRole(role) {
+    var ok = SETUP_ROLES.some(function (r) { return r.id === role; });
+    if (!ok) return;
+    if (role !== setupRole) {
+      setupRole = role;
+      setupNeeds = [];
+      setupPriority = '';
     }
     showSetupStep(2);
-    var first = ui.setupApps ? ui.setupApps.querySelector('input') : null;
-    if (first && typeof first.focus === 'function') first.focus();
+  }
+
+  function choosePriority(id) {
+    if (setupNeeds.indexOf(id) === -1) return;
+    setupPriority = id;
+    setupAppsDraft = setupRecommendedIds();
+    showSetupStep(4);
+  }
+
+  function toggleSetupNeed(input) {
+    var id = input.dataset.setupNeed;
+    if (!setupNeedById(id)) return;
+    var i = setupNeeds.indexOf(id);
+    if (input.checked) {
+      if (i === -1) {
+        if (setupNeeds.length >= SETUP_MAX_NEEDS) {
+          input.checked = false;
+          setSetupStatus('Bạn chọn tối đa ' + SETUP_MAX_NEEDS + ' việc thôi nhé. Bỏ bớt một việc để chọn việc này.');
+          return;
+        }
+        setupNeeds.push(id);
+      }
+    } else if (i !== -1) {
+      setupNeeds.splice(i, 1);
+      if (setupPriority === id) setupPriority = '';
+    }
+    setSetupStatus('');
+    updateNeedsUi();
+  }
+
+  function toggleSetupApp(input) {
+    var id = input.dataset.setupApp;
+    if (!toolById(id)) return;
+    var i = setupAppsDraft.indexOf(id);
+    if (input.checked && i === -1) setupAppsDraft.push(id);
+    if (!input.checked && i !== -1) setupAppsDraft.splice(i, 1);
+    setSetupStatus('');
   }
 
   function skipSetup() {
@@ -769,22 +965,25 @@
       closeSetup();
       return;
     }
-    setupPersona = 'all';
-    setupDraft = PERSONA_APPS.all.slice();
-    finishSetup();
+    var all = TOOLS.map(function (t) { return t.id; });
+    prefs.apps = all;
+    prefs.widgetOrder = all.slice();
+    prefs.persona = 'all';
+    prefs.setup = true;
+    resetSetupState();
+    setupOpen = false;
+    setupReopen = false;
+    syncSetupVisibility();
+    savePrefs();
+    refreshAppsViews();
   }
 
   function updatePersonaLabel() {
     syncSetupVisibility();
     if (!ui.personaCurrent) return;
     var count = selectedApps().length;
-    var label = '';
-    if (prefs.persona && PERSONA_APPS[prefs.persona] && PERSONA_APPS[prefs.persona].join(',') === selectedApps().join(',')) {
-      label = ' · nhóm ' + PERSONA_LABELS[prefs.persona];
-    } else if (prefs.setup) {
-      label = ' · tự chọn';
-    }
-    ui.personaCurrent.textContent = 'Đang hiện ' + count + ' ứng dụng' + label + '.';
+    var label = count === TOOLS.length ? 'đủ 12 ứng dụng' : (prefs.persona ? PERSONA_LABELS[prefs.persona] : 'tự chọn');
+    ui.personaCurrent.textContent = 'Đang hiện ' + count + ' ứng dụng (' + label + ').';
   }
 
   function renderApps() {
@@ -843,6 +1042,7 @@
     renderApps();
     renderPicker();
     renderWidgets();
+    renderVisibility();
   }
 
   function setAppSelected(id, on) {
@@ -910,6 +1110,7 @@
     var ul = ui.widgetVisibility;
     ul.textContent = '';
     TOOLS.forEach(function (tool) {
+      if (!isAppSelected(tool.id)) return;
       var li = el('li', '');
       var label = el('label', '');
       var input = document.createElement('input');
@@ -1057,20 +1258,29 @@
 
   if (ui.setup) {
     ui.setup.addEventListener('click', function (e) {
-      var card = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-persona]') : null;
-      if (card) choosePersona(card.dataset.persona);
+      var target = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-setup-role],[data-setup-action],[data-setup-priority]') : null;
+      if (!target) return;
+      if (target.dataset.setupRole) { chooseRole(target.dataset.setupRole); return; }
+      if (target.dataset.setupPriority) { choosePriority(target.dataset.setupPriority); return; }
+      var action = target.dataset.setupAction;
+      if (action === 'back') {
+        if (setupStep > 1) showSetupStep(setupStep - 1);
+      } else if (action === 'next') {
+        if (setupNeeds.length) showSetupStep(3);
+      } else if (action === 'finish') {
+        finishSetup();
+      } else if (action === 'skip') {
+        skipSetup();
+      }
     });
     ui.setup.addEventListener('change', function (e) {
       var input = e.target;
-      if (!input || !input.dataset || !input.dataset.setupApp) return;
-      var id = input.dataset.setupApp;
-      var i = setupDraft.indexOf(id);
-      if (input.checked && i === -1) setupDraft.push(id);
-      if (!input.checked && i !== -1) setupDraft.splice(i, 1);
+      if (!input || !input.dataset) return;
+      if (input.dataset.setupNeed) toggleSetupNeed(input);
+      else if (input.dataset.setupApp) toggleSetupApp(input);
     });
   }
-  if (ui.setupBack) ui.setupBack.addEventListener('click', function () { showSetupStep(1); });
-  if (ui.setupDone) ui.setupDone.addEventListener('click', finishSetup);
   if (ui.setupSkip) ui.setupSkip.addEventListener('click', skipSetup);
 
   if (ui.settingPersona) {
@@ -2236,6 +2446,7 @@
   wireFlowEvents();
   wireHomeActions();
   prefs.setup = prefs.setup === true;
+  if (!prefs.setup) { resetSetupState(); showSetupStep(1); }
   renderWidgets();
   renderApps();
   renderPicker();
