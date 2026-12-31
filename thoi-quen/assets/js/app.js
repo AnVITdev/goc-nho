@@ -397,8 +397,7 @@
     if (ui.morningTitle) ui.morningTitle.hidden = groupCount.morning === 0;
     if (ui.eveningTitle) ui.eveningTitle.hidden = groupCount.evening === 0;
     if (ui.anyTitle) ui.anyTitle.hidden = groupCount.any === 0;
-    if (ui.pausedTitle) ui.pausedTitle.hidden = pausedCount === 0;
-    ui.pausedEmpty.hidden = true;
+    ui.pausedEmpty.hidden = pausedCount > 0;
   }
 
   function handleAddHabit(e) {
@@ -444,7 +443,7 @@
     ui.habitKind.value = 'check';
     ui.habitCountRow.hidden = true;
     announce('Đã thêm thói quen: ' + habit.name + '.');
-    ui.habitName.focus();
+    closeLayer();
   }
 
   /* ---------- Bản đồ nhiệt ---------- */
@@ -468,7 +467,7 @@
       btn.dataset.day = cell.day;
       btn.title = fmtDay(cell.day) + ': ' + cell.done + '/' + cell.scheduled + ' thói quen đạt';
       btn.setAttribute('aria-label', 'Ngày ' + fmtDay(cell.day) + ', đạt ' + cell.done + '/' + cell.scheduled);
-      btn.addEventListener('click', function () { selectDay(cell.day); });
+      btn.addEventListener('click', function () { selectDay(cell.day); closeLayer(); });
       grid.appendChild(btn);
     });
   }
@@ -1020,8 +1019,63 @@
 
   /* ---------- Gắn sự kiện & khởi tạo ---------- */
 
+  /* ---------- Lớp menu "Mục khác" ---------- */
+
+  function showMenu() {
+    if (!ui.moreLayer) return;
+    ui.moreMenu.hidden = false;
+    ui.moreView.hidden = true;
+    ui.moreBack.hidden = true;
+    ui.moreTitle.textContent = 'Mục khác';
+    ui.morePanel.scrollTop = 0;
+  }
+
+  function showPanel(name) {
+    if (!ui.moreLayer) return;
+    var target = null;
+    ui.moreView.querySelectorAll('[data-panel]').forEach(function (sec) {
+      var match = sec.getAttribute('data-panel') === name;
+      sec.hidden = !match;
+      if (match) target = sec;
+    });
+    if (!target) return;
+    ui.moreMenu.hidden = true;
+    ui.moreView.hidden = false;
+    ui.moreBack.hidden = false;
+    ui.moreTitle.textContent = target.getAttribute('data-title') || 'Mục khác';
+    ui.morePanel.scrollTop = 0;
+    if (name === 'heatmap') renderHeatmap();
+    if (name === 'eye') renderEye();
+    if (name === 'journal') renderJournal();
+    if (name === 'goals') renderGoals();
+    if (name === 'summary') { renderSummary(); renderPlan(); }
+    if (name === 'add') ui.habitName.focus();
+  }
+
+  function openLayer(panel) {
+    if (!ui.moreLayer) return;
+    ui.moreLayer.hidden = false;
+    document.body.classList.add('layer-open');
+    if (panel) showPanel(panel);
+    else showMenu();
+  }
+
+  function closeLayer() {
+    if (!ui.moreLayer || ui.moreLayer.hidden) return;
+    ui.moreLayer.hidden = true;
+    document.body.classList.remove('layer-open');
+  }
+
   function cacheUI() {
     ui = {
+      btnMore: byId('btn-more'),
+      fabAdd: byId('fab-add'),
+      moreLayer: byId('more-layer'),
+      moreMenu: byId('more-menu'),
+      moreView: byId('more-view'),
+      moreBack: byId('more-back'),
+      moreTitle: byId('more-title'),
+      morePanel: document.querySelector('#more-layer .layer__panel'),
       storageWarning: byId('storage-warning'),
       selectedDay: byId('selected-day'),
       selectedDayLabel: byId('selected-day-label'),
@@ -1095,6 +1149,18 @@
   }
 
   function wireEvents() {
+    ui.btnMore.addEventListener('click', function () { openLayer(); });
+    ui.fabAdd.addEventListener('click', function () { openLayer('add'); });
+    ui.moreLayer.querySelectorAll('[data-layer-close]').forEach(function (btn) {
+      btn.addEventListener('click', closeLayer);
+    });
+    ui.moreBack.addEventListener('click', showMenu);
+    ui.moreMenu.querySelectorAll('.menu-item').forEach(function (btn) {
+      btn.addEventListener('click', function () { showPanel(btn.getAttribute('data-panel')); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeLayer();
+    });
     ui.habitForm.addEventListener('submit', handleAddHabit);
     ui.habitKind.addEventListener('change', function () {
       ui.habitCountRow.hidden = ui.habitKind.value !== 'count';

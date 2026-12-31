@@ -56,12 +56,10 @@
 
 <header class="topbar">
   <div class="wrap topbar__inner">
-    <div class="brand__text">
-      <h1 class="brand__name">Thói Quen</h1>
-      <p class="brand__tagline">Đều đặn theo nhịp của bạn.</p>
-    </div>
-    <p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p>
+    <h1 class="brand__name">Thói Quen</h1>
+    <button type="button" class="menu-btn" id="btn-more" aria-haspopup="dialog">☰ Mục khác</button>
   </div>
+  <div class="wrap"><p class="storage-warning" id="storage-warning" hidden>Trình duyệt đang chặn lưu trữ nên thay đổi sẽ mất khi tải lại trang.</p></div>
 </header>
 
 <main class="wrap" id="main">
@@ -82,16 +80,31 @@
     <ul class="habit-list" id="routine-evening"></ul>
     <h3 class="panel-title" id="routine-any-title">Cả ngày</h3>
     <ul class="habit-list" id="routine-any"></ul>
-    <p class="list-empty" id="habit-empty">Chưa có thói quen nào. Bấm “Thêm thói quen” bên dưới để tạo.</p>
-
-    <h3 class="panel-title" id="paused-title">Đang tạm dừng</h3>
-    <ul class="habit-list" id="paused-list"></ul>
-    <p class="list-empty" id="paused-empty">Không có thói quen nào đang tạm dừng.</p>
+    <p class="list-empty" id="habit-empty">Chưa có thói quen nào. Bấm nút + để thêm.</p>
   </section>
+</main>
 
-  <section class="card sheet">
-    <details class="disclosure">
-    <summary class="section-title" id="new-habit-title">Thêm thói quen</summary>
+<button type="button" class="fab" id="fab-add" aria-label="Thêm thói quen">+</button>
+
+<div class="layer" id="more-layer" hidden>
+  <div class="layer__backdrop" data-layer-close></div>
+  <div class="layer__panel" role="dialog" aria-modal="true" aria-labelledby="more-title">
+    <div class="layer__head">
+      <button type="button" class="layer__back" id="more-back" hidden aria-label="Quay lại">←</button>
+      <h2 class="layer__title" id="more-title">Mục khác</h2>
+      <button type="button" class="layer__close" data-layer-close aria-label="Đóng">×</button>
+    </div>
+    <div class="layer__menu" id="more-menu">
+      <button type="button" class="menu-item" data-panel="add">Thêm thói quen <span aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" data-panel="heatmap">Bản đồ nhiệt <span aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" data-panel="eye">Nghỉ mắt 20–20–20 <span aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" data-panel="journal">Nhật ký ngày <span aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" data-panel="summary">Tổng kết tuần <span aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" data-panel="goals">Mục tiêu dài hạn <span aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" data-panel="paused">Đang tạm dừng <span aria-hidden="true">›</span></button>
+    </div>
+    <div class="layer__view" id="more-view" hidden>
+    <section class="card sheet" data-panel="add" data-title="Thêm thói quen" hidden>
     <form id="habit-form" novalidate>
       <div class="form-row">
         <div class="field field--grow">
@@ -137,24 +150,19 @@
       </div>
       <p class="form-error" id="habit-error" role="alert"></p>
     </form>
-    </details>
-  </section>
+    </section>
 
-  <section class="card sheet" aria-labelledby="heatmap-title">
-    <div class="section-head-row">
-      <h2 class="section-title" id="heatmap-title">Bản đồ nhiệt</h2>
+    <section class="card sheet" data-panel="heatmap" data-title="Bản đồ nhiệt" hidden>
       <div class="cal-nav">
         <button type="button" class="btn btn--ghost btn--small" id="heatmap-prev">← Tháng trước</button>
         <span id="heatmap-label" class="cal-label"></span>
         <button type="button" class="btn btn--ghost btn--small" id="heatmap-next">Tháng sau →</button>
       </div>
-    </div>
-    <div class="heatmap-grid" id="heatmap-grid" aria-label="Bản đồ nhiệt thói quen theo tháng"></div>
-    <p class="heat-legend">Ít <span class="heat-cell level-0"></span><span class="heat-cell level-1"></span><span class="heat-cell level-2"></span><span class="heat-cell level-3"></span><span class="heat-cell level-4"></span> Nhiều · Bấm vào một ngày để xem và sửa ngày đó</p>
-  </section>
+      <div class="heatmap-grid" id="heatmap-grid" aria-label="Bản đồ nhiệt thói quen theo tháng"></div>
+      <p class="heat-legend">Ít <span class="heat-cell level-0"></span><span class="heat-cell level-1"></span><span class="heat-cell level-2"></span><span class="heat-cell level-3"></span><span class="heat-cell level-4"></span> Nhiều · Bấm vào một ngày để xem và sửa ngày đó</p>
+    </section>
 
-  <section class="card sheet" aria-labelledby="eye-title">
-    <h2 class="section-title" id="eye-title">Nghỉ mắt 20–20–20</h2>
+    <section class="card sheet" data-panel="eye" data-title="Nghỉ mắt 20–20–20" hidden>
     <p class="card__lead">Làm việc một khoảng rồi nghỉ mắt ngắn. Chu kỳ hoàn thành hôm nay: <strong id="eye-cycles">0</strong>.</p>
     <div class="eye-display" id="eye-display">20:00</div>
     <p class="eye-phase" id="eye-phase">Sẵn sàng</p>
@@ -171,10 +179,9 @@
       <button type="button" class="btn btn--ghost" id="btn-eye-reset">Đặt lại</button>
     </div>
     <p class="form-error" id="eye-error" role="alert"></p>
-  </section>
+    </section>
 
-  <section class="card sheet" aria-labelledby="journal-title">
-    <h2 class="section-title" id="journal-title">Nhật ký ngày</h2>
+    <section class="card sheet" data-panel="journal" data-title="Nhật ký ngày" hidden>
     <p class="card__lead">Nhật ký chỉ lưu trong ứng dụng này, không hiện trong tìm kiếm chung.</p>
     <div class="field">
       <span class="field-label" id="mood-label">Tâm trạng (tùy chọn)</span>
@@ -185,10 +192,9 @@
       <button type="button" class="btn btn--primary" id="btn-journal-save">Lưu nhật ký ngày</button>
     </div>
     <p class="card-status" id="journal-status" aria-live="polite"></p>
-  </section>
+    </section>
 
-  <section class="card sheet" aria-labelledby="summary-title">
-    <h2 class="section-title" id="summary-title">Tổng kết tuần</h2>
+    <section class="card sheet" data-panel="summary" data-title="Tổng kết tuần" hidden>
     <p class="list-summary" id="summary-label"></p>
     <p class="summary-total" id="summary-total"></p>
     <p class="summary-study" id="summary-study"></p>
@@ -200,10 +206,9 @@
     <h3 class="panel-title">Kế hoạch tuần sau</h3>
     <ul class="habit-list" id="next-plan-list"></ul>
     <p class="list-empty" id="next-plan-empty">Chưa có mục nào. Bấm nút trên để gom việc còn dang dở sang tuần sau (tạo lại không sinh bản sao).</p>
-  </section>
+    </section>
 
-  <section class="card sheet" aria-labelledby="goals-title">
-    <h2 class="section-title" id="goals-title">Mục tiêu dài hạn</h2>
+    <section class="card sheet" data-panel="goals" data-title="Mục tiêu dài hạn" hidden>
     <form id="goal-form" novalidate>
       <div class="form-row">
         <div class="field field--grow">
@@ -220,8 +225,15 @@
     </form>
     <ul class="habit-list" id="goal-list"></ul>
     <p class="list-empty" id="goal-empty">Chưa có mục tiêu dài hạn nào.</p>
-  </section>
-</main>
+    </section>
+
+    <section class="card sheet" data-panel="paused" data-title="Đang tạm dừng" hidden>
+      <p class="list-empty" id="paused-empty">Không có thói quen nào đang tạm dừng.</p>
+      <ul class="habit-list" id="paused-list"></ul>
+    </section>
+    </div>
+  </div>
+</div>
 
 <footer class="wrap footer">
   <p>Thói Quen · Dữ liệu chỉ lưu trong trình duyệt của bạn, nhật ký không gửi đi đâu.</p>
