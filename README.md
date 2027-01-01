@@ -15,12 +15,34 @@ Một góc nhỏ yên tĩnh cho ngày bận rộn — 12 ứng dụng học tậ
 | Học tập | Ghi chú | Ghi chú nhiều thẻ, xuất thẻ sai sang Thẻ Nhớ |
 | Tiền & đời sống | Sổ Thu Chi | Ghi giao dịch, ngân sách, quỹ và báo cáo tháng |
 | Tiền & đời sống | Thực Đơn Tuần | Thực đơn theo tuần, đi chợ và ước tính chi phí |
-| Tiền & đời sống | Thói Quen | Theo dõi thói quen theo ngày, chuỗi ngày và bài tập mắt |
+| Tiền & đời sống | Thói Quen | Theo dõi thói quen theo ngày, chuỗi ngày và bài tập mắt (màn chính tối giản, chi tiết nằm trong “Mục khác”) |
 | Công việc | Văn Phòng Hôm Nay | Bảng điều phối việc, lịch họp, phỏng vấn và mục tiêu trong ngày |
 | Công việc | Ứng Tuyển | Theo dõi hồ sơ ứng tuyển theo giai đoạn và lịch phỏng vấn |
 | Công việc | Biên Bản Họp | Ghi biên bản, chốt quyết định và chuyển đầu việc sang Nhịp Học |
 | Công việc | Mục Tiêu Quý | Đặt OKR theo quý và cập nhật tiến độ từng kết quả then chốt |
 | Tiện ích | Hộp Tiện Ích | Máy tính, đổi đơn vị, văn bản, đồng hồ và hẹn giờ |
+
+## Ảnh chụp nhanh
+
+Ảnh chụp trực tiếp từ bản chạy, dữ liệu mẫu có sẵn của ứng dụng. Bộ ảnh nằm ở [`docs/screenshots/`](docs/screenshots/).
+
+### Trang chủ
+
+| Hôm nay | Chào lần đầu | Giới thiệu |
+| --- | --- | --- |
+| ![Trang chủ Góc nhỏ](docs/screenshots/trang-chu.jpg) | ![Khảo sát chào lần đầu](docs/screenshots/chao-lan-dau.jpg) | ![Trang giới thiệu](docs/screenshots/gioi-thieu.jpg) |
+
+### Thói Quen — màn chính tối giản, chi tiết mở khi cần
+
+| Hôm nay | Mục khác | Bản đồ nhiệt | Thêm thói quen |
+| --- | --- | --- | --- |
+| ![Thói Quen hôm nay](docs/screenshots/thoi-quen.jpg) | ![Menu Mục khác](docs/screenshots/thoi-quen-muc-khac.jpg) | ![Bản đồ nhiệt](docs/screenshots/thoi-quen-ban-do-nhiet.jpg) | ![Thêm thói quen](docs/screenshots/thoi-quen-them.jpg) |
+
+### Trên điện thoại
+
+| Trang chủ | Thói Quen | Mục khác |
+| --- | --- | --- |
+| <img src="docs/screenshots/trang-chu-di-dong.jpg" width="260" alt="Trang chủ trên điện thoại"> | <img src="docs/screenshots/thoi-quen-di-dong.jpg" width="260" alt="Thói Quen trên điện thoại"> | <img src="docs/screenshots/thoi-quen-muc-khac-di-dong.jpg" width="260" alt="Menu Mục khác trên điện thoại"> |
 
 ## Trang chủ làm được gì
 
@@ -34,6 +56,14 @@ Trang chủ được rút gọn theo phản hồi người dùng: ít chữ, đ�
 - **Sao lưu và dữ liệu** — mục gấp: xuất/nhập JSON theo từng ứng dụng, dung lượng, thùng rác, kiểm tra dữ liệu.
 - **Cài đặt giao diện** — mục gấp: nhóm dùng, sáng/tối, rộng/gọn, chế độ riêng tư, widget hiển thị.
 - **Giới thiệu & hướng dẫn** (`gioi-thieu.html`) — phần giới thiệu, ba bước bắt đầu và bảng 12 ứng dụng tách riêng, không nằm trên trang chủ; có liên kết ở chân trang.
+
+## Thói Quen theo kiểu FlyNote
+
+Màn chính chỉ có danh sách thói quen hôm nay, nút **☰ Mục khác** và nút **＋** thêm nhanh. Các phần còn lại chỉ hiện khi mở lớp phủ bên phải: Thêm thói quen, Bản đồ nhiệt, Nghỉ mắt 20–20–20, Nhật ký ngày, Tổng kết tuần, Mục tiêu dài hạn, Đang tạm dừng.
+
+- Mỗi thói quen một hàng: tên, dải 7 chấm tuần, nhãn “Đã xong”/“Nghỉ”, nút **Xong** và mũi tên mở rộng (Báo nghỉ, Tạm dừng, ×).
+- Bộ đếm “x/y xong” cho hôm nay. Chấm xanh = xong, xanh nhạt = nghỉ, viền trống = chưa làm, nét đứt = không đặt lịch, hôm nay có viền đậm.
+- Thói quen đếm số dùng chung nút **Xong**; khi xong ứng dụng ghi đủ số lượng mục tiêu.
 
 ## Chạy cục bộ
 
@@ -58,6 +88,7 @@ quick-create.js, shared-trash.js    Tiện ích dùng chung giữa các ứng d�
 register-sw.js, sw.js               Đăng ký và service worker (cache tệp tĩnh)
 manifest.webmanifest, icons/        Cài như ứng dụng (PWA)
 fonts/, fonts.css                   Be Vietnam Pro & Lora tự lưu trữ
+docs/screenshots/                   Ảnh chụp nhanh dùng trong README
 <nhip-hoc>/ … <tien-ich>/           Mỗi ứng dụng: index.html, assets/css, assets/js
 ```
 

@@ -793,7 +793,6 @@
       });
       box.appendChild(grid);
       finishActions();
-      actions.appendChild(setupButton('Bỏ qua, hiện đủ 12 ứng dụng', 'skip'));
     } else if (setupStep === 2) {
       head('Bạn muốn Góc nhỏ giúp việc gì?', 'Chọn tối đa ' + SETUP_MAX_NEEDS + ' việc. Gợi ý ở bước sau dựa vào lựa chọn này.');
       var list = el('div', 'setup__apps');
